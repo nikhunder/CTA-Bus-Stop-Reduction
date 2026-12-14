@@ -1,0 +1,123 @@
+"""Compile the original Leaflet widget and route decisions into a static map."""
+import argparse
+import csv
+import gzip
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def route_order(value):
+    return [int(s) if s.isdigit() else s for s in re.split(r'(\d+)', value)]
+
+
+def decisions(path):
+    book = load_workbook(path, read_only=True, data_only=True)
+    rows = iter(book['Individual Stops'].values)
+    keys = next(rows)
+    stops = defaultdict(list)
+    for values in rows:
+        r = dict(zip(keys, values))
+        if r['CTASTOPID'] is None or r['LAT'] is None or r['LON'] is None:
+            raise ValueError(f"Missing stop ID or coordinates on {r['ROUTE']}")
+        removed = r['STOP_DECISION'] == 'REMOVED'
+        status = 'removed' if removed else ('protected' if r['LOCATION_DECISION']=='PROTECTED' else 'kept')
+        reason = r['REMOVAL_REASON'] if removed else r['LOCATION_REASON']
+        stops[str(r['CTASTOPID'])].append(dict(
+            route=str(r['ROUTE']), direction=r['DIRECTION'], name=r['STOP_NAME'],
+            lat=r['LAT'], lon=r['LON'], status=status, reason=reason or '',
+            flags=r['REVIEW_FLAGS'] or '', walk=r['ADDED_WALK_FT']))
+    book.close()
+    return stops
+
+
+def classify(rows):
+    states = {r['status'] for r in rows}
+    if 'removed' in states:
+        return 'removed' if len(states)==1 else 'reduced'
+    return 'protected' if 'protected' in states else 'kept'
+
+
+def compile_data(stops, labels, config, full):
+    # Seasonal routes missing from the comparison layer list.
+    names = {'10':'Museum of Science & Industry', '130':'Museum Campus'}
+    for label in labels:
+        match = re.fullmatch(r'(\S+) (.+) - (Kept|Removed)',label)
+        if match:
+            names[match[1]] = match[2]
+    routes = sorted({r['route'] for rows in stops.values() for r in rows},key=route_order)
+    if full:
+        with (ROOT/config['ridership']).open(encoding='utf-8-sig') as stream:
+            expected = {r['ROUTEA'].strip() for r in csv.DictReader(stream) if r['DAYTYPE'].strip().lower()=='weekday'}
+        if expected != set(routes):
+            raise ValueError(f"Network workbook route mismatch {expected ^ set(routes)}")
+    places = []
+    for key,rows in stops.items():
+        rows.sort(key=lambda r: route_order(r['route']))
+        places.append(dict(id=key, status=classify(rows), rows=rows))
+    actual = []
+    if config.get('cta_removals'):
+        with (ROOT/'analysis/outputs/reconciled_inventory.csv').open() as f:
+            for r in csv.DictReader(f):
+                if r['stop_id']=='8901' and r['direction']=='North':
+                    continue
+                dropped = r['stop_id'] in config['cta_removals'].get(r['direction'],[])
+                actual.append(dict(id=r['stop_id'], name=r['name'],direction=r['direction'],
+                                   lat=float(r['lat']),lon=float(r['lon']),
+                                   status='removed' if dropped else 'kept'))
+    return dict(places=places,actual=actual,hunder=labels,full=full,
+                routes=[[v,names.get(v,'')] for v in routes])
+
+
+def build(book, dest, config, full=True, override=None):
+    html = gzip.open(HERE/'base.html.gz','rt',encoding='utf8').read()
+    tag = re.search(r'<script[^>]*type="application/json"[^>]*>(.*?)</script>',html,re.S)
+    widget = json.loads(tag[1])
+    calls = widget['x']['calls']
+    labels = next(c['args'][1] for c in calls if c['method']=='addLayersControl')
+    labels = labels[labels.index('All Kept Stops'):]
+    records = decisions(book)
+    if override:
+        for key in list(records):
+            records[key] = [r for r in records[key] if r['route']!='50']
+            if not records[key]:
+                del records[key]
+        for key,rows in decisions(override).items():
+            records[key].extend(rows)
+    data = compile_data(records,labels,config,full)
+    retained = []
+    for call in calls:
+        method, args = call['method'],call['args']
+        if method in ('addLayersControl','addLegend'):
+            continue
+        if method=='addCircleMarkers' and args[4] not in labels:
+            continue
+        if method in ('hideGroup','addSearchFeatures'):
+            args[0] = [g for g in args[0] if g in labels]
+        if method=='addEasyButton':
+            args[0]['onClick'] = 'function(btn,map){map.fire("clearcomparisons");}'
+            widget['evals'] = [f'calls.{len(retained)}.args.0.onClick']
+        retained.append(call)
+    widget['x']['calls'] = retained
+    widget['jsHooks']['render'] = [dict(code=(HERE/'panel.js').read_text(),data=data)]
+    payload = json.dumps(widget,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('</',r'<\/')
+    html = html[:tag.start(1)] + payload + html[tag.end(1):]
+    css = (HERE/'panel.css').read_text()
+    dest.write_text(html.replace('</head>',f'<style>{css}</style></head>',1),encoding='utf8')
+    print(f"Mapped {len(data['routes'])} routes, {len(data['places'])} stop IDs, {len(data['actual'])} CTA comparison stops")
+    return data
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('book',type=Path)
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--single',action='store_true')
+    args=parser.parse_args()
+    build(args.book,args.output,json.loads((ROOT/'config.json').read_text()),not args.single)

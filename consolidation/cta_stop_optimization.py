@@ -497,6 +497,9 @@ class OptimizedRouteModel(RouteModel):
 
         static_eligibility = {L: static_ridership_test(L) for L in self.unprotected}
 
+        # Stable keys are invariant across candidate states and traversals.
+        stop_keys = {i: _norm_id(self.st.at[i,'CTASTOPID']) + '|' +
+                     str(self.st.at[i,'DIRECTION']) for i in ids}
         def search(order):
             order_rank = {L: n for n, L in enumerate(order)}
             def prev_next(st, i):
@@ -597,16 +600,17 @@ class OptimizedRouteModel(RouteModel):
                 return out
 
             def score(st):
-                whole = sum(1 for L, members in locs.items()
-                            if all(i not in st['kept'] for i in members))
+                if 'score' in st:
+                    return st['score']
+                whole = len(locs) - len(set(map(loc_of.__getitem__, st['kept'])))
                 weighted = sum(self.base[i] * r['walk_m'] / FT_M
                                for i, r in st['removed'].items())
                 riders = sum(self.base[i] for i in st['removed'])
-                return (whole, -weighted, -riders, len(st['removed']))
+                st['score'] = (whole, -weighted, -riders, len(st['removed']))
+                return st['score']
 
             def signature(st):
-                return tuple(sorted(_norm_id(self.st.at[i, 'CTASTOPID']) + '|' +
-                                     str(self.st.at[i, 'DIRECTION']) for i in st['kept']))
+                return tuple(sorted(map(stop_keys.__getitem__, st['kept'])))
 
             initial = dict(kept=frozenset(ids), removed={}, guarded=frozenset())
             beam = [initial]
@@ -821,7 +825,28 @@ def pairing_review_candidates(stops, max_dist):
     return pd.DataFrame(rows)
 
 
+def _worker_init(*params):
+    global _shared
+    _shared = params
+
+
+def _one_route(route):
+    return process(*_shared, [route])
+
+
 def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_routes):
+    if len(sel_routes)>1 and args.workers>1:
+        from concurrent.futures import ProcessPoolExecutor
+        params = (by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual)
+        with ProcessPoolExecutor(max_workers=args.workers, initializer=_worker_init, initargs=params) as pool:
+            results = []
+            for route, result in zip(sorted(sel_routes,key=route_sort_key),
+                                     pool.map(_one_route,sorted(sel_routes,key=route_sort_key))):
+                print(f"Completed route {route}",flush=True)
+                results.append(result)
+        tables = [pd.concat([r[i] for r in results],ignore_index=True) for i in range(5)]
+        return (*tables, [msg for r in results for msg in r[5]])
+
     primary = (by_dir.assign(_n=[" ".join(sorted(norm_streets(s, ""))) for s in by_dir["STREET"]])
                      .groupby("ROUTEA")["_n"].agg(lambda x: x.value_counts().idxmax()))
     loc_rows, stop_rows, individual_rows, sum_rows, gap_rows, warnings = [], [], [], [], [], []
@@ -1158,6 +1183,7 @@ def main():
     ap.add_argument("--no-merge-moved", action="store_true", help="do NOT combine stops whose ID changed mid-year")
     ap.add_argument("--merge-ignore-names", action="store_true",
                     help="merge moved stops even if their street/cross-street names differ")
+    ap.add_argument('--workers', type=int, default=1)
     args = ap.parse_args()
 
     raw = load_raw(args.input)

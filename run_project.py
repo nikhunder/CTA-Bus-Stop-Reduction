@@ -1,6 +1,6 @@
 """CTA consolidation workflow. Run from any directory."""
 import argparse
-import gzip
+from mapping.network import build
 import hashlib
 import json
 import re
@@ -25,6 +25,8 @@ def digest(path):
 def optimize(cfg, route):
     OUT.mkdir(parents=True, exist_ok=True)
     options = [] if route == 'all' else ['--routes', route]
+    if route == 'all' and 'workers' not in cfg['optimizer']:
+        options.extend(['--workers', 4])
     for key, value in cfg['optimizer'].items():
         if isinstance(value, bool):
             if value:
@@ -71,18 +73,13 @@ def analyze(cfg, book, scope, costs):
 
 
 def build_map(cfg, book, scope):
-    outputs = ROOT/'analysis/outputs'
-    if json.loads((outputs/'manifest.json').read_text()) != signature(cfg,book,scope):
-        raise SystemExit('Inputs changed. Run the analysis stage again before mapping.')
+    network = OUT/'routeall.xlsx'
+    override = book if book != network and network.exists() else None
     with TemporaryDirectory(dir=ROOT) as folder:
         page = Path(folder)/'index.html'
-        page.write_bytes(gzip.decompress((ROOT/'mapping/base.html.gz').read_bytes()))
-        geo = outputs/'distributional_impacts.geojson'
-        shutil.copy(geo, page.parent)
-        run('mapping/build_integration.py','--map',page,'--workbook',book)
-        run('mapping/build_impacts.py','--map',page,'--geojson',geo)
-        for file in page.parent.iterdir():
-            file.replace(ROOT/'map'/file.name)
+        build(network if network.exists() else book, page, cfg,
+              full=network.exists(), override=override)
+        page.replace(ROOT/'map/index.html')
 
 
 def main():
@@ -100,20 +97,22 @@ def main():
     route = 'all' if a.all_routes else (a.route or cfg['route']).upper()
     if not re.fullmatch('[A-Za-z0-9_-]+',route):
         p.error('Invalid route identifier')
-    stage = a.stage or ('all' if route == '50' else 'optimize')
+    stage = a.stage or ('all' if route in ('50','all') else 'optimize')
     if stage == 'gtfs':
         if not a.feed or a.all_routes:
             p.error('Specify --feed and one route')
         run('tools/filter_gtfs_route.py',a.feed.resolve(),'--routes',route,'-o',ROOT/f'data/gtfs/filtered_{route}')
         return
-    if stage != 'optimize' and (route != '50' or cfg['route'] != '50'):
+    if a.all_routes and stage=='analysis':
+        p.error('Network analysis needs route-specific GTFS profiles.')
+    if not a.all_routes and stage != 'optimize' and (route != '50' or cfg['route'] != '50'):
         p.error('Analysis and mapping require the Damen profile. Use --stage optimize.')
     if a.no_cta:
         cfg['cta_removals'] = None
     if stage in ('optimize','all'):
         optimize(cfg,route)
     book = OUT / f'route{route}.xlsx'
-    if stage in ('analysis','all'):
+    if not a.all_routes and stage in ('analysis','all'):
         analyze(cfg,book,a.scope,a.cost_inputs)
     if stage in ('map','all'):
         build_map(cfg,book,a.scope)
