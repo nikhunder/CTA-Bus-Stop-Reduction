@@ -1,6 +1,6 @@
 function(el, x, data) {
   const map = this.getMap();
-  const colors = {kept:'#128353', protected:'#1663bf', removed:'#cf393c', reduced:'#ffd239'};
+  const colors = {kept:'#128353', protected:'#1663bf', removed:'#cf393c', reduced:'#ffd239', review:'#8655ba'};
   const control = L.control({position:'topright'});
   const box = L.DomUtil.create('div','cta-panel');
   control.onAdd = () => box;
@@ -156,7 +156,7 @@ function(el, x, data) {
     drawn.clearLayers();
     if (!active.size && !chosen.size) return;
     for (const place of data.places) {
-      const category = place.status==='protected'?'kept':place.status;
+      const category = place.status;
       const global = active.has(category);
       const rows = global ? place.rows : place.rows.filter(r=>chosen.has(r.route));
       if (!rows.length) continue;
@@ -167,48 +167,121 @@ function(el, x, data) {
       marker(drawn,rows[0],state,()=>popup(place,'Sherman'+(place.status==='reduced'?' · Reduced service':'')));
     }
   }
-  if (data.full) {
-    const totals = {kept:0,removed:0,reduced:0};
-    for (const place of data.places) totals[place.status==='protected'?'kept':place.status]++;
-    for (const [key,label,keys] of [['kept','All Kept Stops',['kept','protected']],
-      ['removed','All Removed Stops',['removed']],['reduced','Reduced Service Stops',['reduced']]]) {
-      const line = check(sherman,label,on=>{on?active.add(key):active.delete(key);paint();},keys);
-      make(line,'small',totals[key].toLocaleString('en-US'),'cta-count');
+  const format = n => n.toLocaleString('en-US');
+  function figures(line,count,total) {
+    make(line,'b',format(count),'cta-num');
+    make(line,'small',(100*count/total).toFixed(1)+'%','cta-rate');
+  }
+  function totalLine(parent,label,total) {
+    const line=make(parent,'div','','cta-total');
+    make(line,'span',label);
+    figures(line,total,total);
+  }
+  function summaryFilters(parent,records,selection,render,hasProtection) {
+    const total=records.length;
+    const labels={kept:'Kept',protected:'Protected',removed:'Fully Removed',reduced:'Reduced Service',review:'Needs Review'};
+    const counts={kept:0,protected:0,removed:0,reduced:0,review:0};
+    for (const record of records) counts[record.status]++;
+    const block=make(parent,'div','','cta-stats');
+    function family(title,keys) {
+      const children=[];
+      const head=check(block,title,on=>{
+        for (const [key,input] of children) {
+          input.checked=on;
+          if(on) selection.add(key); else selection.delete(key);
+        }
+        sync(); render();
+      });
+      head.className='cta-parent';
+      figures(head,keys.reduce((n,k)=>n+counts[k],0),total);
+      function sync(){
+        const n=children.filter(([,input])=>input.checked).length;
+        head.firstChild.checked=n===keys.length;
+        head.firstChild.indeterminate=n>0 && n<keys.length;
+      }
+      for(const key of keys){
+        const row=check(block,labels[key],on=>{
+          if(on) selection.add(key); else selection.delete(key);
+          sync(); render();
+        },[key]);
+        row.className='cta-child';
+        children.push([key,row.firstChild]);
+        figures(row,counts[key],total);
+      }
     }
+    family('All Retained Stops',hasProtection?['kept','protected']:['kept']);
+    family('All Affected Stops',['removed','reduced']);
+    if(counts.review){
+      const row=check(block,'Needs Review',on=>{
+        if(on) selection.add('review'); else selection.delete('review');
+        render();
+      },['review']);
+      row.className='cta-parent';
+      figures(row,counts.review,total);
+    }
+    totalLine(block,'Unique stop IDs',total);
   }
-  const legend = make(sherman,'div','','cta-key');
-  for (const key of ['kept','protected','removed','reduced']) {
-    dot(legend,key);
-    make(legend,'span',key);
-  }
+  if (data.full) summaryFilters(sherman,data.places,active,paint,true);
   const routes = search(sherman,'Find a route by number or name');
   for (const [id,name] of data.routes) {
     check(routes,(id+' '+name).trim(),on=>{on?chosen.add(id):chosen.delete(id);paint();});
   }
-  const original = search(hunder,'Find a Hunder layer');
+  const nik=data.comparison;
+  const selectedHunder=new Set();
+  const comparison=L.layerGroup().addTo(map);
+  function originalPopup(r){
+    const card=make(document.createElement('div'),'div','','cta-card');
+    make(card,'small','Hunder · Stop '+r.id);
+    make(card,'strong',r.name);
+    if(r.kept.length) make(card,'div','Kept on '+r.kept.join(', '));
+    if(r.removed.length) make(card,'div','Removed on '+r.removed.join(', '));
+    if(r.status==='review') make(card,'small','Both outcomes listed for '+r.kept.filter(k=>r.removed.includes(k)).join(', ')+'. Excluded from retained and affected totals.');
+    if(r.status==='reduced') make(card,'small',r.explicit?'Listed in the original reduced-service layer.':'Inferred from different routes at this stop.');
+    return card;
+  }
+  function renderHunder(){
+    comparison.clearLayers();
+    for(const r of nik.stops){
+      if(selectedHunder.has(r.status)) marker(comparison,r,r.status,()=>originalPopup(r));
+    }
+  }
+  summaryFilters(hunder,nik.stops,selectedHunder,renderHunder,false);
+  make(hunder,'p','Review means the same route has both outcomes. Reduced service includes mixed decisions across distinct routes.','cta-note');
+  const source=make(hunder,'details','','cta-source');
+  make(source,'summary','Original Hunder layers');
+  make(source,'p','Original layer counts overlap. Each row shows unique stop IDs in that layer.','cta-note');
+  const original = search(hunder,'Find a Hunder route');
   const layers = [];
   for (const label of data.hunder) {
     const layer = map.layerManager.getLayerGroup(label,true);
     layers.push(layer);
-    const line = check(original,label,on=>on?map.addLayer(layer):map.removeLayer(layer));
+    const raw=nik.raw[label];
+    const line = check(raw?source:original,label,on=>on?map.addLayer(layer):map.removeLayer(layer));
+    if(raw) make(line,'b',format(raw.ids),'cta-num');
     line.firstChild.checked = map.hasLayer(layer);
   }
   if (data.actual.length) {
+    const block=make(cta,'div','','cta-stats');
     for (const key of ['kept','removed']) {
       const group = L.layerGroup();
-      check(cta,'50 Damen · '+(key==='kept'?'Kept':'Removed'),on=>{
+      const subset=data.actual.filter(r=>r.status===key);
+      const line=check(block,'50 Damen · '+(key==='kept'?'Kept':'Removed'),on=>{
         if (!on) return actual.removeLayer(group);
         if (!group.getLayers().length) {
-          for (const r of data.actual.filter(r=>r.status===key)) {
+          for (const r of subset) {
             marker(group,r,key,()=>popup({id:r.id,rows:[{...r,route:'50'}]},'CTA · Damen'));
           }
         }
         actual.addLayer(group);
       },[key]);
+      figures(line,subset.length,data.actual.length);
     }
+    totalLine(block,'Directional records',data.actual.length);
+    make(cta,'p',new Set(data.actual.map(r=>r.id)).size+' unique stop IDs. Each terminal appears in both directions.','cta-note');
   } else make(cta,'p','CTA comparison disabled for this run.');
   function clear() {
-    for (const button of buttons) button.checked=false;
+    for (const button of buttons) {button.checked=false; button.indeterminate=false;}
+    selectedHunder.clear(); comparison.clearLayers();
     for (const layer of layers) if (map.hasLayer(layer)) map.removeLayer(layer);
     active.clear(); chosen.clear(); drawn.clearLayers(); actual.clearLayers();
     map.closePopup();

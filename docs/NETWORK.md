@@ -19,14 +19,28 @@ The optional command `node tests/check_panel.cjs` exercises the control callback
 
 Sherman uses the primary STOP_DECISION, with LOCATION_DECISION identifying protected stops. One checkbox shows each route. A single selected route shows that route's own stop decisions. With multiple routes selected, yellow indicates a mix of removed and continuing service among the selections. The popup includes all routes at the ID regardless of filters.
 
-The three network checkboxes partition physical stop IDs. If a network category and individual routes are selected together, the category color takes priority for matching IDs. Each stop ID is drawn once. Nearby stops and opposite sides of an intersection with different IDs remain separate. No change in service frequency is inferred.
+The parent checkboxes select or clear their children. A dash means only some children are selected. Counts and percentages describe the full inventory regardless of the visible filters. Each percentage uses that algorithm’s own total. Individual route layers are independent. When combining Sherman route and summary filters, a selected network category takes precedence at matching IDs.
 
-| Category | Unique CTA stop IDs |
-| --- | ---: |
-| All kept, including protected | 7,137 |
-| All removed | 3,283 |
-| Reduced service | 335 |
-| Total | 10,755 |
+| Summary | Sherman | Hunder |
+| --- | ---: | ---: |
+| All Retained Stops | 7,137 | 6,049 |
+| ↳ Kept | 3,843 | 6,049 |
+| ↳ Protected | 3,294 | Unavailable |
+| All Affected Stops | 3,618 | 4,407 |
+| ↳ Fully Removed | 3,283 | 4,272 |
+| ↳ Reduced Service | 335 | 135 |
+| Needs Review | 0 | 49 |
+| Unique stop IDs | 10,755 | 10,505 |
+
+Add retained, affected and review once. Child counts are already included. Reduced service indicates that some routes stop serving the location while others continue. These counts measure stop IDs rather than service frequency.
+
+### How to interpret Hunder’s totals
+
+The original map layers overlap. The comparison reads the stop ID and route lists from the original popups. Of 184 IDs in both kept and removed layers, 135 have distinct routes losing and retaining service. Hunder’s original reduced-service layer explicitly lists 34 of those IDs. The other 101 are inferred. The 49 remaining IDs list at least one identical route in both outcomes and are counted separately in purple. See [the overlap audit](hunder_overlap.csv) for every affected ID and its route lists.
+
+Expand **Original Hunder layers** to reproduce the original views. They contain 6,233 unique kept IDs, 4,456 removed IDs and 34 reduced IDs. These counts overlap and should not be added. Clear layers before switching between normalization and original views to avoid stacking markers. The different source inventories limit direct comparisons of removal rates.
+
+### Sherman and CTA inventories
 
 Of the 7,137 retained IDs, 3,294 have at least one protected decision and appear blue. The other 3,843 are green. The workbook has 14,639 route-direction rows, including 4,334 removals. Route 50 has 171 rows and 169 unique IDs because each terminal occurs twice.
 

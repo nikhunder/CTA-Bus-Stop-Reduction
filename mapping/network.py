@@ -97,6 +97,42 @@ def compile_data(stops, labels, config, full):
                 routes=[[v,names.get(v,'')] for v in routes])
 
 
+def hunder_inventory(calls):
+    """Use the stop IDs printed in the archived layer popups, not Leaflet marker IDs."""
+    from html import unescape
+    names = ('All Kept Stops','All Removed Stops','Reduced Service Stops')
+    records, raw = {}, {}
+    for call in calls:
+        a = call['args']
+        if call['method'] != 'addCircleMarkers' or a[4] not in names:
+            continue
+        layer = a[4]
+        ids = set()
+        for lat,lon,html in zip(a[0],a[1],a[8],strict=True):
+            sid = re.search(r'Stop ID: (\d+)<',html)[1]
+            ids.add(sid)
+            name = unescape(re.search(r'<b>(.*?)</b>',html)[1])
+            rec = records.setdefault(sid,dict(id=sid,name=name,lat=lat,lon=lon,
+                kept=set(),removed=set(),explicit=False))
+            if layer==names[2]:
+                rec['explicit']=True
+                continue
+            field = 'kept' if layer==names[0] else 'removed'
+            routes=html.rsplit(': ',1)[1].split(',')
+            rec[field].update(r.strip() for r in routes if r.strip())
+        raw[layer]=dict(ids=len(ids),markers=len(a[8]))
+    if set(raw)!=set(names):
+        raise ValueError('Hunder summary layers missing')
+    for r in records.values():
+        k,m=r['kept'],r['removed']
+        if not (k or m):
+            raise ValueError('Stop missing from Hunder route lists')
+        r['status']='review' if k & m else 'reduced' if k and m else 'kept' if k else 'removed'
+        for field in ('kept','removed'):
+            r[field]=sorted(r[field],key=route_order)
+    return dict(stops=list(records.values()),raw=raw)
+
+
 def build(book, dest, config, full=True, override=None):
     html = gzip.open(HERE/'base.html.gz','rt',encoding='utf8').read()
     tag = re.search(r'<script[^>]*type="application/json"[^>]*>(.*?)</script>',html,re.S)
@@ -113,6 +149,7 @@ def build(book, dest, config, full=True, override=None):
         for key,rows in decisions(override).items():
             records[key].extend(rows)
     data = compile_data(records,labels,config,full)
+    data['comparison'] = hunder_inventory(calls)
     retained = []
     for call in calls:
         method, args = call['method'],call['args']

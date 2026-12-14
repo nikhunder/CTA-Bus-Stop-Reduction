@@ -43,3 +43,13 @@ for p in data['places']:
     counts[p['status']]+=1
 assert expected==actual
 print(len(routes),'routes,',sum(actual.values()),'decisions,',len(data['places']),'stop IDs',dict(counts))
+
+nik=data['comparison']
+assert len({s['id'] for s in nik['stops']})==len(nik['stops'])==10505
+assert Counter(s['status'] for s in nik['stops'])==dict(kept=6049,removed=4272,reduced=135,review=49)
+assert sum(s['explicit'] for s in nik['stops'])==34
+for s in nik['stops']:
+    assert bool(set(s['kept']) & set(s['removed']))==(s['status']=='review')
+    if s['explicit']: assert s['status']=='reduced'
+assert len({r['id'] for r in data['actual']})==169
+print('Hunder unique IDs, conflicts and CTA counts passed')

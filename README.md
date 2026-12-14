@@ -2,6 +2,8 @@
 
 This project screens CTA weekday routes, runs Jordan Sherman's Route 50 Damen analysis and adds the results to Nik Hunder's CTA Bus Stop Reduction Leaflet map. It uses CTA stop/pick data for calendar year 2025, averaged over weekdays. It is a planning study. CTA has not endorsed these recommendations.
 
+Select **All Retained Stops** or **All Affected Stops** to toggle an entire group, or select individual categories. Sherman separates kept and protected stops. The Hunder summary puts 49 ambiguous IDs in **Needs Review** and preserves the original layers separately. See the [overlap audit](docs/hunder_overlap.csv). CTA Route 50 percentages use 171 directional records covering 169 stop IDs.
+
 ## How the Sherman Algorithm selects stops
 
 The optimizer ranks locations within each route using average weekday boardings plus alightings. Opposite-direction stops paired at one location share a rank. Each direction has its own spacing measurements.

@@ -18,18 +18,34 @@ const L={
 };
 const panel=Function('L','document','return ('+fs.readFileSync('mapping/panel.js','utf8')+')')(L,{createElement:node});
 panel.call({getMap:()=>map},null,null,data);
-function toggle(text,on=true){
- const input=nodes.find(n=>n.tag==='label'&&n.children[1].textContent===text).firstChild;
+function row(text,index=0){
+ return nodes.filter(n=>n.tag==='label'&&n.children[1].textContent===text)[index];
+}
+function toggle(text,on=true,index=0){
+ const input=row(text,index).firstChild;
  input.checked=on;input.onchange();
 }
 const drawn=groups[0];
-toggle('Reduced Service Stops');
+toggle('Protected');
+assert.equal(drawn.items.size,3294);
+assert(row('All Retained Stops').firstChild.indeterminate);
+toggle('Kept');
+assert.equal(drawn.items.size,7137);
+assert(row('All Retained Stops').firstChild.checked);
+toggle('Protected',false);
+assert.equal(drawn.items.size,3843);
+toggle('All Retained Stops',false);
+assert.equal(drawn.items.size,0);
+toggle('Reduced Service');
+assert(row('All Affected Stops').firstChild.indeterminate);
 assert.equal(drawn.items.size,335);
 const text=n=>[n.textContent,...n.children.map(text)].join(' ');
 const example=drawn.getLayers().map(m=>text(m.popup())).find(t=>t.includes('Stop 4804'));
 assert.match(example,/50 · South · removed/);
 assert.match(example,/92 · West · kept/);
-toggle('All Kept Stops');toggle('All Removed Stops');
+toggle('All Affected Stops');
+assert.equal(drawn.items.size,3618);
+toggle('All Retained Stops');
 assert.equal(drawn.items.size,10755);
 map.clear();
 toggle('50 Damen');
@@ -53,3 +69,24 @@ assert.equal(groups[1].getLayers()[0].items.size,12);
 map.clear();
 assert.equal(map.active.size+drawn.items.size+groups[1].items.size,0);
 console.log('Panel callbacks, Foster corridor, layer totals and clear passed');
+
+const nik=groups[2];
+toggle('Fully Removed',true,1);
+assert.equal(nik.items.size,4272);
+assert(row('All Affected Stops',1).firstChild.indeterminate);
+toggle('All Affected Stops',true,1);
+assert.equal(nik.items.size,4407);
+toggle('All Retained Stops',true,1);
+assert.equal(nik.items.size,10456);
+toggle('Needs Review');
+assert.equal(nik.items.size,10505);
+assert.match(text(row('All Kept Stops')),/6,233/);
+assert.match(text(row('Reduced Service Stops')),/34/);
+assert.match(text(row('50 Damen · Removed')),/12 7.0%/);
+assert.match(text(row('All Affected Stops')),/3,618 33.6%/);
+toggle('Kept');
+map.clear();
+assert(!buttonsPresent());
+function buttonsPresent(){return nodes.some(n=>n.type==='checkbox'&&(n.checked||n.indeterminate))}
+assert.equal(nik.items.size,0);
+console.log('Summary counts, percentages, independent filters, mixed states and reset passed');
