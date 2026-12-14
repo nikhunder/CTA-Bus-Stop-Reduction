@@ -146,6 +146,7 @@ function(el, x, data) {
       dot(line,r.status);
       make(line,'b',r.route+' · '+r.direction+' · '+r.status);
       if (r.reason) make(line,'small',explanation[r.reason] || r.reason.replaceAll('_',' ').toLowerCase());
+      if (r.rail) make(line,'small','Rail station proximity · '+r.rail+' · straight-line distance');
       context(line,r);
       if (r.walk!=null) make(line,'small','Nearest stop at removal: '+feet(r.walk));
       if (r.flags) make(line,'small',String(r.flags).replaceAll('_',' '));

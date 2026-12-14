@@ -53,3 +53,15 @@ for s in nik['stops']:
     if s['explicit']: assert s['status']=='reduced'
 assert len({r['id'] for r in data['actual']})==169
 print('Hunder unique IDs, conflicts and CTA counts passed')
+
+by_id={p['id']:p for p in data['places']}
+for sid,route,station in [('8239','49','CTA Western (Blue - Forest Park Branch)'),
+                          ('8239','X49','CTA Western (Blue - Forest Park Branch)'),
+                          ('3788','81','Metra Ravenswood')]:
+    selected=[r for r in by_id[sid]['rows'] if r['route']==route]
+    assert selected and all(r['status']=='protected' and station in r['rail'] for r in selected),selected
+for place in data['places']:
+    for row in place['rows']:
+        if row['rail'] or 'PROTECTED_RAIL' in row['reason']:
+            assert row['status']=='protected',place['id']
+print('Western Blue Line, Ravenswood Metra and network rail protections passed')

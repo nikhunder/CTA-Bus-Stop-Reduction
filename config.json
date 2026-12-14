@@ -73,6 +73,7 @@
       5
     ],
     "protect-pct": 15,
+    "rail-radius-m": 175,
     "neighbor-logic-pct": 50,
     "beam-width": 12
   },

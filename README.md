@@ -25,8 +25,9 @@ See [Methodology](docs/METHODOLOGY.md) for directional comparisons, protection r
 | Original network run | 55 | 3,740 | 2,792 |
 | Revised neighbor test | 61 | 4,223 | 3,201 |
 | Revised neighbor test and grouped trigger | 63 | 4,334 | 3,283 |
+| Rail name and station proximity protections | 63 | 4,265 | 3,269 |
 
-The latest run kept all 5,047 protected route-direction records. Shared stops can appear yellow when a different route removes service. See the [route comparison](docs/group_trigger/routes.csv) and [203 changed decisions](docs/group_trigger/changed_stops.csv) for the grouped trigger's effect.
+The [rail update](docs/RAIL.md) kept all 5,047 existing protections and added 257, bringing the total to 5,304 protected route-direction records. See [decision and reason changes](docs/rail_changes.csv). Shared stops can appear yellow when a different route removes service. See the [route comparison](docs/group_trigger/routes.csv) and [203 changed decisions](docs/group_trigger/changed_stops.csv) for the grouped trigger's effect.
 
 ## Network map
 
@@ -43,6 +44,7 @@ python -m pip install -r requirements.txt
 python run_project.py --all-routes
 python run_project.py --route 50
 python tests/check_neighbors.py
+python tests/check_rail.py
 python tests/check_route50.py
 python tests/check_network.py
 python -m http.server 8000 --directory map

@@ -8,7 +8,7 @@ The network workflow uses `OptimizedRouteModel` in [cta_stop_optimization.py](..
 
 Average weekday boardings and alightings over the picks in which a stop appears. Add them to estimate daily activity. A rider who boards and later alights contributes two activities. The cleanup step uses compatible names and proximity to pair opposite-direction stops. Add the members' activity to rank the location. A solo stop has its own rank.
 
-Protect terminals, rail connections identified by the name check, qualifying transfers, manual protections and stops lacking usable sequence information. The default transfer radius is 75 meters. The model excludes same-main-street routes by default and treats consecutive exact-coordinate overlaps as interlined sections. A direction must retain a stop within each such section. Independently optimized routes still require a joint transfer review.
+Protect terminals, rail connections identified by [name or GTFS proximity](RAIL.md), qualifying transfers, manual protections and stops lacking usable sequence information. The default transfer radius is 75 meters. The model excludes same-main-street routes by default and treats consecutive exact-coordinate overlaps as interlined sections. A direction must retain a stop within each such section. Independently optimized routes still require a joint transfer review.
 
 ### 2. Check original ridership once
 
