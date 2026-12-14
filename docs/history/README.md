@@ -1,3 +1,5 @@
+> Historical document from before the repository migration. For the current neighbor and grouped trigger rules, see docs/METHODOLOGY.md and the root README.md.
+
 # CTA Bus Stop Consolidation Project
 
 A research, auditing, and visualization project for evaluating possible

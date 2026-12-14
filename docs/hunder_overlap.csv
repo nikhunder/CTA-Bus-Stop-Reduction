@@ -1,0 +1,185 @@
+stop_id,stop_name,kept_routes,removed_routes,same_route_conflict,explicit_reduced_layer,summary_category
+10179,69th Street & State,5,"30, 67, 95",,False,reduced
+10180,Rhodes & 68th Street,5,"67, 95",,False,reduced
+10182,67th Street & St. Lawrence,5,"67, 95",,False,reduced
+10185,67th Street & Drexel,5,"67, 95",,False,reduced
+10186,67th Street & Ingleside,5,"67, 95",,False,reduced
+10188,67th Street & Greenwood,5,"67, 95",,False,reduced
+10189,67th Street & University,5,"67, 95",,False,reduced
+10190,67th Street & Minerva,5,"67, 95",,False,reduced
+10192,67th Street & Kimbark,5,"67, 95",,False,reduced
+10194,67th Street & Dorchester,5,"67, 95",,False,reduced
+10195,67th Street & Blackstone,5,"67, 95",,False,reduced
+10199,Cicero & Pensacola Terminal,54,54,54,False,review
+10200,Cicero & Cullom,"54, 54A",54,54,False,review
+10202,Cicero & Belle Plaine,54A,54,,False,reduced
+10203,Cicero & Irving Park/Milwaukee,54,54,54,False,review
+10206,Cicero & Grace,54,54,54,False,review
+10208,Cicero & Addison,54,54,54,False,review
+10209,Cicero & Cornelia,54,54,54,False,review
+10211,Cicero & School,54,54,54,False,review
+10216,Cicero & Diversey,54,54,54,False,review
+10218,Cicero & Wrightwood,54,54,54,False,review
+10223,Cicero & Dickens,54,54,54,False,review
+10224,Cicero & Armitage,54,54,54,False,review
+10225,Cicero & Cortland,54,54,54,False,review
+10226,Cicero & Grand,54,54,54,False,review
+10227,Cicero & Wabansia,54,54,54,False,review
+10228,Cicero & North Ave,54,54,54,False,review
+10230,Cicero & Hirsch,54,54,54,False,review
+10235,Cicero & Iowa,54,54,54,False,review
+10240,Cicero & Hubbard,54,54,54,False,review
+10241,Cicero & Lake (Green Line),54,54,54,False,review
+10248,Cicero & Jackson,54,54,54,False,review
+10251,Cicero & Harrison,54,54,54,False,review
+10253,Cicero & Polk,54,54,54,False,review
+10254,Cicero & Fifth Avenue,54,54,54,False,review
+10256,Cicero & Roosevelt,54,54,54,False,review
+10257,Cicero & 13th Street,54,54,54,False,review
+10259,Cicero & 15th Street,54,54,54,False,review
+10261,Cicero & 18th Street,54,"21, 54",54,False,review
+10265,Cicero & Cermak,"54, 54B, 60",54,54,False,review
+10855,75th Street & Kingston,75,95,,False,reduced
+10856,75th Street & Phillips,75,95,,False,reduced
+10858,75th Street & Crandon,75,95,,False,reduced
+10860,75th Street & Clyde,75,95,,False,reduced
+10875,75th Street & Drexel,75,4,,False,reduced
+10955,75th Street & Clyde,5,95,,False,reduced
+10957,75th Street & Crandon,5,95,,False,reduced
+10959,75th Street & Phillips,5,95,,False,reduced
+10960,75th Street & Kingston,5,95,,False,reduced
+10962,75th Street & Coles,5,"71, 95",,False,reduced
+1120,Michigan & South Water,"26, 66, 143, 146, 147, 148, 151, 157","3, 6, 20",,True,reduced
+1121,Michigan & E. Wacker,"2, 3, 6, 20, 26","66, 151, 157",,True,reduced
+12007,93rd Street & Marquette Avenue,5,95,,False,reduced
+12009,93rd Street & Essex,5,95,,False,reduced
+12011,93rd Street & Oglesby,5,95,,False,reduced
+12014,93rd Street & Clyde,5,95,,False,reduced
+12016,93rd Street & Bennett,5,95,,False,reduced
+12018,93rd Street & East End,5,95,,False,reduced
+12019,93rd Street & Stony Island,5,95,,False,reduced
+12021,1500 E 95th Street,5,"95, 100",,False,reduced
+12023,1300 E 95th Street,5,"95, 100",,False,reduced
+12025,Woodlawn & 94th Street,5,95,,False,reduced
+12027,93rd Street & Greenwood,5,95,,False,reduced
+12029,93rd Street & Drexel,5,95,,False,reduced
+12416,119th Street & State,119,119,119,False,review
+12573,Addison & Talman,152,94,,True,reduced
+12642,Central Street & Green Bay Rd,206,201,,False,reduced
+12883,Pulaski & 101st Street,103,53A,,False,reduced
+14020,60th Street & University,172,"2, 171",,False,reduced
+14219,Cicero & 16th Street,"21, 54",54,54,False,review
+14529,Western & Berwyn,49B,49,,True,reduced
+14552,Irving Park & Kilpatrick,54A,80,,False,reduced
+14771,Cicero & Belmont,54,54,54,False,review
+14772,Cicero & Madison,54,54,54,False,review
+14884,75th Street & Coles,75,"71, 95",,False,reduced
+14974,Cicero & Fullerton,54,54,54,False,review
+15189,Cicero & Berteau,"54, 54A",54,54,False,review
+1523,E Hyde Park & East End,172,"6, 28",,False,reduced
+15242,Cicero & Wellington,54,54,54,False,review
+1528,E Hyde Park & Kenwood,172,"2, 15",,False,reduced
+15299,Cicero & Chicago,54,54,54,False,review
+15309,67th Street & Chappel,26,"6, 67",,True,reduced
+15391,67th Street & Oglesby,"6, 26",67,,True,reduced
+15396,Cicero & Altgeld,54,54,54,False,review
+15433,60th Street & Woodlawn,"2, 171",172,,False,reduced
+15509,79th Street & Tripp,79,79,79,False,review
+15907,Wentworth & 51st Street,"15, 24",51,,True,reduced
+1644,E Hyde Park & Kenwood,172,15,,False,reduced
+17071,Illinois (Lower) & St. Clair,"29, 65","120, 121",,True,reduced
+17294,McCormick & Devon,96,82,,True,reduced
+17423,Dorchester & 60th Street,172,171,,False,reduced
+1744,Devon & Magnolia,"36, 155",151,,True,reduced
+17545,Exchange & 83rd Street,5,"26, 71, 95",,False,reduced
+17660,South Chicago & Ingleside,30,4,,False,reduced
+18094,Cicero & Division,54,54,54,False,review
+18095,Cicero & Augusta,54,54,54,False,review
+18096,Cicero & Ohio,54,54,54,False,review
+18097,Cicero & Maypole,54,54,54,False,review
+18098,Cicero & Washington,54,54,54,False,review
+18363,Cicero & 19th Street,"21, 54",54,54,False,review
+18364,Cicero & 23rd Street,"54, 54B, 60",54,54,False,review
+18412,Walton & Clark,70,22,,True,reduced
+18498,Jefferson & Van Buren,"1, 7, 37, 124","60, 125, 157",,True,reduced
+18608,Cicero & Belden,54,54,54,False,review
+18681,Commercial & 91st Street,"71, 87, 95",26,,True,reduced
+18703,Belmont & Seminary,77,77,77,False,review
+2104,95th Street & Eberhart,5,"4, 95, 115",,False,reduced
+2285,State & 78th Street,75,29,,False,reduced
+2287,State & 76th Street,75,29,,False,reduced
+2368,State & Hubbard,36,29,,True,reduced
+2442,Lafayette & 76th Street,75,29,,False,reduced
+2444,Lafayette & 78th Street,75,29,,False,reduced
+2554,Cottage Grove & Payne,2,4,,True,reduced
+2600,95th Street & Langley,5,"4, 95, 115",,False,reduced
+2980,95th Street & Forest,5,"3, 4, 95, 111, 115",,False,reduced
+2981,95th Street & Indiana,5,"3, 4, 95, 111, 115",,False,reduced
+3563,Bronx & Dempster,54A,97,,False,reduced
+3564,Dempster & Bronx,54A,97,,False,reduced
+3568,Skokie Blvd & Gross Point,54A,97,,False,reduced
+3577,Golf Road & Lamon,54A,97,,False,reduced
+3578,Skokie Blvd & Golf Road,97,54A,,False,reduced
+3579,Skokie Blvd & Foster,54A,97,,False,reduced
+3580,Skokie Blvd & Emerson,97,54A,,False,reduced
+3582,Skokie Blvd & Church,97,54A,,False,reduced
+3583,Skokie Blvd & Davis,54A,97,,False,reduced
+3586,Dempster & Niles Center,97,54A,,False,reduced
+4385,Archer & Cicero,62H,62,,True,reduced
+4433,Archer & 35th Street/Hoyne,"35, 62",50,,True,reduced
+446,Washington & Lasalle,"20, 56, 60, 157, J14",124,,False,reduced
+448,Washington & Fairbanks,"20, 60, 124, 151, 157","56, J14",,True,reduced
+4485,Archer & 35th Street/Hoyne,62,50,,True,reduced
+4606,Cicero & Archer,62,54B,,True,reduced
+4925,Irving Park & Clarendon,"135, 148",80,,True,reduced
+5036,Lake Park & E. Hyde Park Blvd,"6, 28",2,,True,reduced
+5190,Racine & 76th Street,75,44,,False,reduced
+5205,67th Street & Cornell,"5, 6, 15","67, 95",,True,reduced
+5206,67th Street & East End,5,"6, 15, 67, 95",,False,reduced
+5208,67th Street & Bennett,5,"6, 15, 67, 95",,False,reduced
+5210,Jeffery & 68th Street,5,"15, 95",,False,reduced
+5212,Jeffery & 70th Street,5,"15, 95",,False,reduced
+5214,Jeffery & 72nd Street,5,"15, 95",,False,reduced
+5216,Jeffery & 74th Street,5,"15, 95",,False,reduced
+5315,67th Street & Cornell Drive,"6, 15","67, 95",,True,reduced
+5370,Division & Clark (Red Line),36,70,,True,reduced
+543,Chicago & Grand,66,94,,True,reduced
+5513,Columbus & Illinois,124,66,,False,reduced
+5631,Irving Park & Kilpatrick,54A,80,,False,reduced
+5633,Irving Park & Kostner,54A,80,,False,reduced
+5634,Irving Park & Kildare,80,54A,,False,reduced
+5635,Irving Park & Tripp,54A,80,,False,reduced
+5636,Irving Park & Keeler,80,54A,,False,reduced
+5713,Irving Park & Tripp,54A,80,,False,reduced
+589,Grand & McClurg,"65, 124","2, 29, 66",,False,reduced
+590,Grand & Fairbanks/Columbus,"2, 29, 66",65,,False,reduced
+6301,Cicero & 24th Place Terminal,"35, 54",54,54,False,review
+636,Chicago & Grand,66,94,,True,reduced
+6516,Wells & 47th Street,24,"15, 51",,True,reduced
+6528,Wells & Garfield,24,59,,True,reduced
+6638,Polk & Wood,157,7,,False,reduced
+6990,Torrence & 104th Street,"26, 71",100,,True,reduced
+7046,67th Street & Oglesby,"6, 26",67,,True,reduced
+7057,S. Shore Drive & 76th Street,5,"6, 26, 71, 95",,False,reduced
+7059,S. Shore Drive & 78th Street,5,"6, 26, 71, 95",,False,reduced
+7062,S. Shore Drive & 80th Street,5,"26, 71, 95",,False,reduced
+7064,S. Shore Drive & 82nd Street,5,"26, 71, 95",,False,reduced
+7066,83rd Street & Coles,5,"26, 71, 95",,False,reduced
+7070,Commercial & 86th Street,5,"26, 71, 95",,False,reduced
+7072,Commercial & 88th Street,5,"26, 71, 95",,False,reduced
+7074,Commercial & 90th Street,5,"26, 71, 95",,False,reduced
+7210,Stony Island & 94th Street,5,"28, 95",,False,reduced
+7215,69th Street & Wabash,5,"30, 67, 95",,False,reduced
+7216,69th Street & Michigan,5,"30, 67, 95",,False,reduced
+7218,69th Street & Prairie,5,"30, 67, 95",,False,reduced
+7219,69th Street & Calumet,5,"30, 67, 95",,False,reduced
+7221,69th Street & Anthony,5,"30, 67, 95",,False,reduced
+7445,31st Street & Pulaski,35,53A,,False,reduced
+7531,Michigan & 98th Street,"3, 4, X4","34, 103, 106, 119",,True,reduced
+754,Illinois & McClurg,"2, 29, 65, 66",124,,False,reduced
+755,Illinois & Peshtigo,124,"2, 29, 65, 66",,False,reduced
+759,Grand & Streeter,"65, 124","2, 29, 66",,False,reduced
+761,Grand & St. Clair,"29, 65","120, 121",,True,reduced
+840,Grand & Normandy,65,74,,False,reduced
+854,North Ave & Ridgeland,86,72,,True,reduced
+9730,Gunnison & Neenah,81W,81W,81W,False,review

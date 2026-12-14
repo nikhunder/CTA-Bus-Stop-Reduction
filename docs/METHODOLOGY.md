@@ -1,6 +1,49 @@
-# Methodology and assumptions — Phase 1
+# CTA stop consolidation and Route 50 impact analysis
 
-## Sources and scope
+## Sherman Algorithm
+
+The network workflow uses `OptimizedRouteModel` in [cta_stop_optimization.py](../consolidation/cta_stop_optimization.py). The following rules describe the defaults used for the 2025 weekday run. The later sections describe the separate Route 50 impact models.
+
+### 1. Define locations and protect service
+
+Average weekday boardings and alightings over the picks in which a stop appears. Add them to estimate daily activity. A rider who boards and later alights contributes two activities. The cleanup step uses compatible names and proximity to pair opposite-direction stops. Add the members' activity to rank the location. A solo stop has its own rank.
+
+Protect terminals, rail connections identified by the name check, qualifying transfers, manual protections and stops lacking usable sequence information. The default transfer radius is 75 meters. The model excludes same-main-street routes by default and treats consecutive exact-coordinate overlaps as interlined sections. A direction must retain a stop within each such section. Independently optimized routes still require a joint transfer review.
+
+### 2. Check original ridership once
+
+Rank 1 is the busiest location. Ties share rank. For N locations, the top protection threshold is the activity at rank ceil(0.15 × N), with a minimum of 10 daily activities. A top-ranked location below that minimum still faces the neighbor test unless another protection applies.
+
+Unprotected locations ranked below the midpoint in activity (rank greater than floor(0.50 × N)) pass automatically. On Damen, these are ranks 46–91. For the remaining unprotected locations, the default rule is
+
+**Eligible when candidate activity ≤ the higher original adjacent activity.**
+
+For example, a candidate with 80 activities between neighbors with 65 and 150 passes. A candidate with 150 ties and passes. A candidate with 151 fails. The earlier version compared against 65. The current comparison ratio is 1.0 and the former below-five exception is disabled.
+
+When the candidate and all its original adjacent locations are paired, compare the combined location totals against the highest adjacent total across the directions. Otherwise compare each direction with its own original same-direction neighbors. Every required directional test must pass. These values remain fixed during the search. Passenger redistribution happens later in the impact analysis.
+
+### 3. Recalculate spacing after each removal
+
+Order stops by direction and SORTORDER. Accumulate straight-line distances between successive coordinates. For each member, measure distance to the preceding and following surviving stops in that direction. Its nearer neighbor determines the trigger. The sum of both distances gives the resulting gap. The opposite-direction member never serves as a spacing neighbor.
+
+| Route class | Minimum | Trigger with 5% tolerance | Maximum gap |
+| --- | ---: | ---: | ---: |
+| Local | 660 ft | 693 ft | 1,500 ft |
+| Rapid (X* and J14 by default) | 1,056 ft | 1,108.8 ft | 1,760 ft |
+
+One member at or inside the trigger qualifies the group for the spacing test. When only some members trigger, every resulting gap must fit its cap. When all members trigger, the existing exception for a member directly adjacent to an original over-limit gap still applies. Review those gaps for barriers. Tolerance never increases the cap. The separate asymmetric rule may remove one side near a protected same-direction neighbor within 400 ft, subject to eligibility, gap and interlining checks.
+
+At Foster & Paulina, southbound meets the trigger at 597.8 ft and northbound is outside at 732.5 ft. Both gaps fit, so the pair can be removed. At Damen & Potomac, northbound triggers but southbound would leave 1,531.4 ft. Both stops remain.
+
+### 4. Select and audit combinations
+
+The search retains up to 12 candidate configurations per depth. It first maximizes fully removed locations, then minimizes passenger-weighted walking distance at removal, then minimizes affected activity, and finally favors more individual removals. The algorithm checks forward, reverse and seeded shuffled traversal. The search is bounded and cannot guarantee a global optimum.
+
+Use Individual Stops to compare original neighbor distances, nearest distance at removal (ADDED_WALK_FT), GAP_AT_REMOVAL_FT and final retained neighbors. The [map guide](NETWORK.md) explains each decision label. The network comparison uses final nearest-stop distances. The Route 50 passenger model below redistributes activity between eligible neighbors and can produce a different walking estimate.
+
+## Route 50 transportation analysis
+
+### Sources and scope
 2025 CTA weekday stop/pick averages (12 picks), optimizer Individual Stops sheet; September 2026 GTFS; post-consolidation Friday dwell and Monday clearance field logs. Select Tuesday September 22, 2026 via calendar and exceptions. Preserve distinct physical trips even if departure times coincide; use distinct departure times for descriptive headways. GTFS shape distances are treated as feet, consistent with coordinate scale; validate against shape geometry before final modeling. Periods are assigned by trip start; 06–09, 09–15, 15–19, otherwise other. No peak demand multipliers. Exact observation dates unknown.
 
 ## Field QC

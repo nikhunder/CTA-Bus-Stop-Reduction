@@ -1,3 +1,5 @@
+Historical document from before the repository migration. For the current neighbor and grouped trigger rules, see docs/METHODOLOGY.md and the root README.md.
+
 CTA BUS STOP COMBINATION OPTIMIZER - ROUTE 50 PROOF OF CONCEPT
 
 FILES

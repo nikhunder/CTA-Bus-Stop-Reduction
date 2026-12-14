@@ -1,3 +1,5 @@
+> Historical document from before the repository migration. For the current neighbor and grouped trigger rules, see docs/METHODOLOGY.md and the root README.md.
+
 # CTA Route 50 — Individual Stops and Leaflet Overlay
 
 This update preserves the existing location-level consolidation analysis and adds an `Individual Stops` worksheet with one row for every analyzed Route 50 stop.

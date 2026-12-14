@@ -11,10 +11,10 @@
       "direction": "South",
       "stops": 87,
       "trips": 83,
-      "boardings": 4022.902250000001,
-      "alightings": 4022.9042500000005,
-      "expected_interior_stops_per_trip": 46.34406950648852,
-      "expected_total_stops_per_trip": 48.34406950648852,
+      "boardings": 4022.9022499999996,
+      "alightings": 4022.90425,
+      "expected_interior_stops_per_trip": 46.3440695064885,
+      "expected_total_stops_per_trip": 48.3440695064885,
       "walking_passenger_hours": 0.0
     },
     {
@@ -23,8 +23,8 @@
       "direction": "South",
       "stops": 80,
       "trips": 83,
-      "boardings": 4022.9022500000015,
-      "alightings": 4022.904250000001,
+      "boardings": 4022.9022499999996,
+      "alightings": 4022.90425,
       "expected_interior_stops_per_trip": 45.20389835610244,
       "expected_total_stops_per_trip": 47.20389835610244,
       "walking_passenger_hours": 8.699034056964576
@@ -33,13 +33,13 @@
       "scope": "scheduled",
       "scenario": "proposed",
       "direction": "South",
-      "stops": 58,
+      "stops": 54,
       "trips": 83,
-      "boardings": 4022.90225,
+      "boardings": 4022.9022499999996,
       "alightings": 4022.90425,
-      "expected_interior_stops_per_trip": 39.65852804743574,
-      "expected_total_stops_per_trip": 41.65852804743574,
-      "walking_passenger_hours": 47.41018048489171
+      "expected_interior_stops_per_trip": 38.368028735208156,
+      "expected_total_stops_per_trip": 40.368028735208156,
+      "walking_passenger_hours": 56.045693358637
     },
     {
       "scope": "permanent",
@@ -47,10 +47,10 @@
       "direction": "South",
       "stops": 87,
       "trips": 83,
-      "boardings": 4022.902250000001,
-      "alightings": 4022.9042500000005,
-      "expected_interior_stops_per_trip": 46.34406950648852,
-      "expected_total_stops_per_trip": 48.34406950648852,
+      "boardings": 4022.9022499999996,
+      "alightings": 4022.90425,
+      "expected_interior_stops_per_trip": 46.3440695064885,
+      "expected_total_stops_per_trip": 48.3440695064885,
       "walking_passenger_hours": 0.0
     },
     {
@@ -59,8 +59,8 @@
       "direction": "South",
       "stops": 80,
       "trips": 83,
-      "boardings": 4022.9022500000015,
-      "alightings": 4022.904250000001,
+      "boardings": 4022.9022499999996,
+      "alightings": 4022.90425,
       "expected_interior_stops_per_trip": 45.20389835610244,
       "expected_total_stops_per_trip": 47.20389835610244,
       "walking_passenger_hours": 8.699034056964576
@@ -69,13 +69,13 @@
       "scope": "permanent",
       "scenario": "proposed",
       "direction": "South",
-      "stops": 58,
+      "stops": 54,
       "trips": 83,
-      "boardings": 4022.90225,
+      "boardings": 4022.9022499999996,
       "alightings": 4022.90425,
-      "expected_interior_stops_per_trip": 39.65852804743574,
-      "expected_total_stops_per_trip": 41.65852804743574,
-      "walking_passenger_hours": 47.41018048489171
+      "expected_interior_stops_per_trip": 38.368028735208156,
+      "expected_total_stops_per_trip": 40.368028735208156,
+      "walking_passenger_hours": 56.045693358637
     },
     {
       "scope": "scheduled",
@@ -83,10 +83,10 @@
       "direction": "North",
       "stops": 83,
       "trips": 83,
-      "boardings": 3909.089583333335,
-      "alightings": 3909.0839999999994,
-      "expected_interior_stops_per_trip": 44.48914627928495,
-      "expected_total_stops_per_trip": 46.48914627928495,
+      "boardings": 3909.0895833333334,
+      "alightings": 3909.0840000000003,
+      "expected_interior_stops_per_trip": 44.489146279284945,
+      "expected_total_stops_per_trip": 46.489146279284945,
       "walking_passenger_hours": 2.735802579129519
     },
     {
@@ -95,8 +95,8 @@
       "direction": "North",
       "stops": 78,
       "trips": 83,
-      "boardings": 3909.089583333335,
-      "alightings": 3909.0839999999994,
+      "boardings": 3909.0895833333334,
+      "alightings": 3909.0840000000003,
       "expected_interior_stops_per_trip": 43.97492355279482,
       "expected_total_stops_per_trip": 45.97492355279482,
       "walking_passenger_hours": 5.365383710597013
@@ -105,13 +105,13 @@
       "scope": "scheduled",
       "scenario": "proposed",
       "direction": "North",
-      "stops": 58,
+      "stops": 54,
       "trips": 83,
-      "boardings": 3909.0895833333348,
+      "boardings": 3909.0895833333334,
       "alightings": 3909.0840000000003,
-      "expected_interior_stops_per_trip": 38.97155019847817,
-      "expected_total_stops_per_trip": 40.97155019847817,
-      "walking_passenger_hours": 40.13700855294085
+      "expected_interior_stops_per_trip": 37.7194095847901,
+      "expected_total_stops_per_trip": 39.7194095847901,
+      "walking_passenger_hours": 49.27814018837549
     },
     {
       "scope": "permanent",
@@ -119,10 +119,10 @@
       "direction": "North",
       "stops": 84,
       "trips": 83,
-      "boardings": 3909.089583333335,
-      "alightings": 3909.0839999999994,
-      "expected_interior_stops_per_trip": 44.719438192195234,
-      "expected_total_stops_per_trip": 46.719438192195234,
+      "boardings": 3909.0895833333334,
+      "alightings": 3909.0840000000003,
+      "expected_interior_stops_per_trip": 44.71943819219523,
+      "expected_total_stops_per_trip": 46.71943819219523,
       "walking_passenger_hours": 0.0
     },
     {
@@ -131,8 +131,8 @@
       "direction": "North",
       "stops": 79,
       "trips": 83,
-      "boardings": 3909.089583333335,
-      "alightings": 3909.0839999999994,
+      "boardings": 3909.0895833333334,
+      "alightings": 3909.0840000000003,
       "expected_interior_stops_per_trip": 44.2052154657051,
       "expected_total_stops_per_trip": 46.2052154657051,
       "walking_passenger_hours": 2.629581131467493
@@ -141,13 +141,13 @@
       "scope": "permanent",
       "scenario": "proposed",
       "direction": "North",
-      "stops": 58,
+      "stops": 54,
       "trips": 83,
-      "boardings": 3909.0895833333348,
+      "boardings": 3909.0895833333334,
       "alightings": 3909.0840000000003,
-      "expected_interior_stops_per_trip": 38.97155019847817,
-      "expected_total_stops_per_trip": 40.97155019847817,
-      "walking_passenger_hours": 40.13700855294085
+      "expected_interior_stops_per_trip": 37.7194095847901,
+      "expected_total_stops_per_trip": 39.7194095847901,
+      "walking_passenger_hours": 49.27814018837549
     }
   ],
   "demand_conservation_passed": true
