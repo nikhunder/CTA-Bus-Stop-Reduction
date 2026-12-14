@@ -10,7 +10,7 @@ How it decides
      "locations" (a pair, or a solo stop) exactly like the cleanup script does.
   2. PROTECTED locations are never removed:
        TERMINAL   first/last stop of a route direction
-       RAIL       street/cross-street text mentions a station/terminal/transit center
+       RAIL       station keyword, CTA line name or nearby GTFS rail station
        TRANSFER   a stop of a CROSSING route (different main street) is within --transfer-radius
                   (uses every route in the file, even if you only analyze one); exact-coordinate
                   stops in a contiguous interlined section are excluded from automatic protection
@@ -60,7 +60,7 @@ except ImportError as exc:
 
 MI_M = 1609.344          # meters per mile
 FT_M = 0.3048            # meters per foot
-RAIL_RE = re.compile(r"\bSTATION\b|\bTERMINAL\b|TRANSIT CENTER|\bMETRA\b")
+RAIL_RE = re.compile(r"\bSTATION\b|\bTERMINAL\b|TRANSIT CENTER|\bMETRA\b|\b(?:BLUE|RED|GREEN|ORANGE|PURPLE|BROWN|PINK|YELLOW)\s+LINE\b")
 
 RED = PatternFill("solid", fgColor="F4CCCC")       # removed
 ORANGE = PatternFill("solid", fgColor="FCE5CD")    # one side of a pair removed
@@ -95,6 +95,24 @@ def hav(lat1, lon1, lat2, lon2):
     p1, p2 = np.radians(lat1), np.radians(lat2)
     a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(np.radians(lon2 - lon1) / 2) ** 2
     return 2 * R * np.arcsin(np.sqrt(a))
+
+
+def rail_matches(stops, radius):
+    """Nearest candidate per station, bus route and direction, including ties."""
+    if not np.isfinite(radius) or radius < 0:
+        raise ValueError("Invalid rail radius")
+    matches = {}
+    if radius == 0:
+        return matches
+    stations = pd.read_csv(Path(__file__).resolve().parents[1] / "data/gtfs/rail_stations.csv")
+    lat, lon = stops.LAT.to_numpy(float), stops.LON.to_numpy(float)
+    for st in stations.itertuples():
+        d = hav(lat, lon, st.lat, st.lon)
+        candidates = stops.loc[d <= radius].assign(distance=d[d <= radius])
+        nearest = candidates.groupby(["ROUTEA", "DIRECTION"], dropna=False).distance.transform("min")
+        for i, row in candidates[candidates.distance == nearest].iterrows():
+            matches.setdefault(i, []).append(f"{st.agency} {st.station} ({row.distance:.0f} m from stop {_norm_id(row.CTASTOPID)})")
+    return matches
 
 
 def tol_label(t):
@@ -166,6 +184,7 @@ class RouteModel:
         vals = sorted(self.total0.values(), reverse=True)
         k = max(1, int(np.ceil(len(vals) * args.protect_pct / 100.0)))
         cutoff = vals[k - 1]
+        self.rail = {}
         self.protect, self.transfer_routes, self.location_interline_routes = {}, {}, {}
         for L, m in self.locs.items():
             r = []
@@ -173,7 +192,8 @@ class RouteModel:
                 r.append("NO_SORTORDER")
             if any(i in self.pos and self.pos[i][1] in (0, len(self.seq[self.pos[i][0]]) - 1) for i in m):
                 r.append("TERMINAL")
-            if any(RAIL_RE.search(f"{stops.at[i, 'STREET']} {stops.at[i, 'CROSS_ST']}".upper()) for i in m):
+            self.rail[L] = "; ".join(x for i in m for x in getattr(args, "rail_matches", {}).get(i, []))
+            if self.rail[L] or any(RAIL_RE.search(f"{stops.at[i, 'STREET']} {stops.at[i, 'CROSS_ST']}".upper()) for i in m):
                 r.append("RAIL")
             tr = set().union(*(transfers.get(i, set()) for i in m))
             interlined = set().union(*(self.interline_routes.get(i, set()) for i in m))
@@ -994,6 +1014,7 @@ def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_
                     "LOCATION": m.label(L),
                     "LOCATION_DECISION": decision,
                     "LOCATION_REASON": reason,
+                    "RAIL_MATCH": m.rail[L],
                     "INTERLINED_ROUTES": ", ".join(sorted(m.interline_routes.get(i, set()))),
                     "SENSITIVITY": sens,
                     "REVIEW_FLAGS": "; ".join(flags),
@@ -1232,6 +1253,7 @@ def main():
     ap.add_argument("--merge-ignore-names", action="store_true",
                     help="merge moved stops even if their street/cross-street names differ")
     ap.add_argument('--workers', type=int, default=1)
+    ap.add_argument("--rail-radius-m", type=float, default=175)
     args = ap.parse_args()
 
     raw = load_raw(args.input)
@@ -1252,6 +1274,7 @@ def main():
         sel = available
 
     selected_stops = by_dir[by_dir["ROUTEA"].isin(sel)]
+    args.rail_matches = rail_matches(selected_stops, args.rail_radius_m)
     pairs = pair_stops(selected_stops, args.max_dist)
     pairing_review = pairing_review_candidates(selected_stops, args.max_dist)
 

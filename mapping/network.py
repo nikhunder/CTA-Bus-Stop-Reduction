@@ -37,6 +37,7 @@ def decisions(path):
         stops[str(r['CTASTOPID'])].append(dict(
             route=str(r['ROUTE']), direction=r['DIRECTION'], name=r['STOP_NAME'],
             lat=r['LAT'], lon=r['LON'], status=status, reason=reason or '',
+            rail=r.get('RAIL_MATCH') or '',
             flags=r['REVIEW_FLAGS'] or '', walk=r['ADDED_WALK_FT'],
             board=r['AVG_BOARDINGS'], alight=r['AVG_ALIGHTINGS'], total=r['AVG_TOTAL'],
             rank=r['RANK_IN_ROUTE'], count=r['LOCATIONS_ON_ROUTE'], combined=r['LOCATION_TOTAL'],

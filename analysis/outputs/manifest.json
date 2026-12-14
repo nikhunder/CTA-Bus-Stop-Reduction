@@ -74,6 +74,7 @@
         5
       ],
       "protect-pct": 15,
+      "rail-radius-m": 175,
       "neighbor-logic-pct": 50,
       "beam-width": 12
     },
@@ -81,7 +82,7 @@
     "ridership": "data/ridership/raw_data.csv",
     "observations": "data/field_observations/02_Field_Observations.xlsx"
   },
-  "workbook": "6af79ccc60b3da34e6a3a194457df7676b05d6319a103742ab860c4fa6ba0eff",
+  "workbook": "1ac45de1cdab8b89d58b99cc53c531bbefc03ba9968bc728ebb8b8976384d569",
   "scope": "permanent",
   "inputs": {
     "gtfs": "8609380f383d7e9fd22da598e64b0dbcbf6294760597ae8e5f00dd2236e9bf8b",
