@@ -1,3 +1,5 @@
+> Historical document from before the repository migration. For the current neighbor and grouped trigger rules, see docs/METHODOLOGY.md and the root README.md.
+
 # CTA Bus Stop Combination Optimizer & Interactive Map
 
 A research and screening tool for evaluating possible CTA bus-stop

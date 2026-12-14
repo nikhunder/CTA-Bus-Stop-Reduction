@@ -1,4 +1,6 @@
-# Repository audit and verification
+# Original repository migration audit
+
+> Historical snapshot. The 55-removal result below predates both algorithm revisions. The neighbor update produced 61 removals on Route 50 and the grouped trigger produced 63. See [current methodology](METHODOLOGY.md) and [network results](NETWORK.md).
 
 Both uploads are GitHub source snapshots without commit history. The original repository and the nested copy in the fork contain byte-identical cta_stop_optimization.py, cta_stop_cleanup.py, cta_stop_reduction.py, filter_gtfs_route.py and raw_data.csv. The optimizer embedded in the analysis ZIP also matches. No algorithm merge was needed.
 
@@ -9,7 +11,7 @@ Both uploads are GitHub source snapshots without commit history. The original re
 | Standalone V2 | 59 |
 | Standalone notes | 53 |
 | Test workbook in each repository | 61 |
-| Fresh default calculation | 55 |
+| Default calculation at migration | 55 |
 
 The nested workbook kept Damen & Belle Plaine northbound 8952 and southbound 8825. The fresh run removes both and matches every decision in the fork's analysis stops.csv. The archives do not establish why the older workbook differed. The new workflow uses the primary STOP_DECISION throughout. The map previously read the fixed 5% sensitivity column.
 

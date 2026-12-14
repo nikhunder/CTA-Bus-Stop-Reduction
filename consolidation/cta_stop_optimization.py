@@ -20,7 +20,7 @@ How it decides
        - too close:   nearest neighbor <= route-type minimum spacing * (1 + tolerance)
        - spacing:     the gap left after removal <= fixed route-type maximum spacing
        - ridership:   bottom --neighbor-logic-pct % of locations automatically pass the ridership test;
-                      upper-middle locations use the local lower-neighbor comparison
+                      upper-middle locations pass unless strictly above the busier original neighbor
      Cost = riders x added walk (feet) to the nearest remaining stop. Ridership eligibility is based on original CTA averages and original adjacent locations;
      removed riders are not added to neighbor totals for eligibility.
   4. Directional exception pass: one side of a surviving pair can be dropped if a PROTECTED stop in
@@ -268,6 +268,7 @@ class RouteModel:
             if not members:
                 return None
             merged_ok, directional_triggers, nb, cost = True, [], [], 0.0
+            within_cap = True
             for i in members:
                 if i in self.noseq or i not in pos:
                     return None
@@ -279,6 +280,7 @@ class RouteModel:
                     (p, i) in self.original_over_limit_edges
                     or (i, n) in self.original_over_limit_edges
                 )
+                within_cap = within_cap and gp + gn <= cap
                 if gp + gn > cap and not preexisting_barrier_gap:
                     merged_ok = False
                 m = min(gp, gn)
@@ -315,8 +317,7 @@ class RouteModel:
                 dlower = min(directional_neighbors) if directional_neighbors else np.nan
                 direction_checks.append(dtotal < a.low_volume or
                     (dlower > 0 and dtotal <= a.ratio * dlower))
-            # Whole-pair removal needs a spacing trigger in every direction.
-            trigger = bool(directional_triggers) and all(directional_triggers)
+            trigger, merged_ok = group_spacing(directional_triggers, merged_ok, within_cap)
             rule_b = bottom_half or all(direction_checks)
             return dict(merged_ok=merged_ok, trigger=trigger, rule_b=rule_b, cost=cost, tot=tot,
                         lower_neighbor=lower_neighbor, ratio_to_lower=ratio_to_lower)
@@ -379,6 +380,7 @@ class RouteModel:
                     (p, i) in self.original_over_limit_edges
                     or (i, n) in self.original_over_limit_edges
                 )
+                within_cap = within_cap and gp + gn <= cap
                 if gp + gn > cap and not preexisting_barrier_gap:
                     continue
                 near, g = (p, gp) if gp <= gn else (n, gn)
@@ -424,6 +426,42 @@ class RouteModel:
         return dict(removed=removed, reasons=reasons, diagnostics=diagnostics,
                     n_after=n_after, kept=kept)
 
+
+
+def group_spacing(triggers, existing_gap_ok, within_cap):
+    """A single triggering member suffices. New exceptions need every gap under cap."""
+    return any(triggers), existing_gap_ok and (within_cap or all(triggers))
+
+
+def passes_neighbor_test(value, neighbors, ratio=1.0, low_volume=0.0):
+    """Ties pass. A strict local maximum fails at the standard ratio."""
+    return bool(neighbors) and (value < low_volume or value <= ratio * max(neighbors))
+
+
+def stop_context(m, i, result, tolerance):
+    L = m.loc_of[i]
+    mode = result["diagnostics"].get(L,{}).get('RIDERSHIP_COMPARISON_MODE','')
+    paired = mode == 'PAIRED_COMBINED_STATIC'
+    context = dict(LOCATIONS_ON_ROUTE=len(m.locs), LOCATION_TOTAL=m.total0[L],
+                   TRIGGER_FT=m.min_m*(1+tolerance/100)/FT_M, CAP_FT=m.max_m/FT_M)
+    if i not in m.pos:
+        return context
+    direction,k=m.pos[i]
+    seq=m.seq[direction]
+    for step, side in [(-1,'PREV'),(1,'NEXT')]:
+        for offset in range(k+step,len(seq) if step==1 else -1,step):
+            j=seq[offset]
+            other=m.loc_of[j]
+            if offset==k+step:
+                context[side+'_ORIGINAL_FT']=abs(m.cum[i]-m.cum[j])/FT_M
+                context[side+'_NAME']=m.label(other)
+                context[side+'_RIDERS']=m.total0[other] if paired else sum(
+                    m.base[q] for q in m.locs[other] if m.st.at[q,'DIRECTION']==direction)
+            if result['kept'][j]:
+                context[side+'_KEPT_NAME']=m.label(other)
+                context[side+'_FT']=abs(m.cum[i]-m.cum[j])/FT_M
+                break
+    return context
 
 
 class OptimizedRouteModel(RouteModel):
@@ -473,10 +511,11 @@ class OptimizedRouteModel(RouteModel):
             # with the same direction at its original adjacent locations.
             all_adjacent_paired = bool(adjacent) and all(len(locs[nL]) >= 2 for nL in adjacent)
             if len(members) >= 2 and all_adjacent_paired:
-                lower = min(original_ridership(nL) for nL in adjacent)
-                passed = total < a.low_volume or (lower > 0 and total <= a.ratio * lower)
-                return passed, 'PAIRED_COMBINED_STATIC', lower, total / lower if lower > 0 else float('nan')
-            checks, lowers = [], []
+                totals = [original_ridership(nL) for nL in adjacent]
+                higher = max(totals)
+                passed = passes_neighbor_test(total, totals, a.ratio, a.low_volume)
+                return passed, 'PAIRED_COMBINED_STATIC', higher, total / higher if higher > 0 else float('nan')
+            checks, highers = [], []
             for i in members:
                 d, k = pos[i]
                 sq = seq[d]
@@ -485,15 +524,14 @@ class OptimizedRouteModel(RouteModel):
                           sq[k + 1] if k + 1 < len(sq) else None):
                     if j is not None:
                         neighbors.append(original_direction_total(j))
-                lower = min(neighbors) if neighbors else float('nan')
                 value = float(self.base[i])
-                lowers.append(lower)
-                checks.append(value < a.low_volume or
-                              (lower > 0 and value <= a.ratio * lower))
-            lower = min((x for x in lowers if np.isfinite(x)), default=float('nan'))
-            ratio = total / lower if lower > 0 else float('nan')
+                highers.append(max(neighbors) if neighbors else float('nan'))
+                checks.append(passes_neighbor_test(value, neighbors, a.ratio, a.low_volume))
+            # Each direction has its own comparator. No aggregate ratio for split tests.
+            higher = highers[0] if len(highers)==1 else float('nan')
+            ratio = value / higher if higher > 0 else float('nan')
             mode = 'DIRECTIONAL_SOLO_STATIC' if len(members) == 1 else 'DIRECTIONAL_SOLO_ADJACENCY_STATIC'
-            return all(checks), mode, lower, ratio
+            return all(checks), mode, higher, ratio
 
         static_eligibility = {L: static_ridership_test(L) for L in self.unprotected}
 
@@ -529,6 +567,7 @@ class OptimizedRouteModel(RouteModel):
                 if not members:
                     return None
                 triggers, merged, cost, walks = [], True, 0.0, {}
+                within_cap = True
                 for i in members:
                     if i in self.noseq or i not in pos:
                         return None
@@ -538,14 +577,16 @@ class OptimizedRouteModel(RouteModel):
                     gp, gn = cum[i] - cum[p], cum[n] - cum[i]
                     barrier = ((p, i) in self.original_over_limit_edges or
                                (i, n) in self.original_over_limit_edges)
+                    within_cap = within_cap and gp + gn <= cap
                     if gp + gn > cap and not barrier:
                         merged = False
                     near = min(gp, gn)
                     triggers.append(near <= trig)
                     cost += self.base[i] * near / FT_M
                     walks[i] = (p, n, gp, gn, near)
+                trigger, merged = group_spacing(triggers, merged, within_cap)
                 return dict(members=members, merged=merged,
-                            trigger=bool(triggers) and all(triggers),
+                            trigger=trigger,
                             cost=cost, total=sum(self.base[i] for i in members), walks=walks)
 
             def apply(st, kind, payload):
@@ -554,7 +595,7 @@ class OptimizedRouteModel(RouteModel):
                 for i in payload:
                     p, n = prev_next(st, i)
                     gp, gn = cum[i] - cum[p], cum[n] - cum[i]
-                    removed[i] = dict(kind=kind, walk_m=min(gp, gn), order=len(removed) + 1)
+                    removed[i] = dict(kind=kind, walk_m=min(gp, gn), order=len(removed) + 1, gap_m=gp+gn)
                     kept.remove(i)
                     st = dict(kept=frozenset(kept), removed=removed, guarded=st['guarded'])
                 return st
@@ -590,7 +631,7 @@ class OptimizedRouteModel(RouteModel):
                                    (i, n) in self.original_over_limit_edges)
                         near, gap = (p, gp) if gp <= gn else (n, gn)
                         if (gp + gn <= cap or barrier) and gap <= asym_m:
-                            if self.protect[loc_of[near]] and can_remove(st, [i]):
+                            if static_eligibility[L][0] and self.protect[loc_of[near]] and can_remove(st, [i]):
                                 out.append((self.base[i] * min(gp, gn) / FT_M,
                                             self.base[i], L, 'ASYMMETRIC', (i,)))
                 # Stable action order prevents dataframe/index ordering from
@@ -674,17 +715,17 @@ class OptimizedRouteModel(RouteModel):
 
         for L in self.unprotected:
             members = locs[L]
-            eligible, mode, lower, ratio = static_eligibility[L]
+            eligible, mode, higher, ratio = static_eligibility[L]
             diagnostics[L] = {
-                'ORIGINAL_LOWER_NEIGHBOR_RIDERS': lower,
-                'ORIGINAL_RIDERSHIP_RATIO_TO_LOWER_NEIGHBOR': ratio,
+                'ORIGINAL_HIGHER_NEIGHBOR_RIDERS': higher,
+                'ORIGINAL_RIDERSHIP_RATIO_TO_HIGHER_NEIGHBOR': ratio,
                 'RIDERSHIP_COMPARISON_MODE': mode,
                 'ORDER_VALIDATION': 'PASS' if order_invariant else 'DIFFERED_FORWARD_REVERSE',
                 'ORIGINAL_RIDERSHIP_ELIGIBLE': 'Yes' if eligible else 'No',
             }
             if all(i not in best['kept'] for i in members) or any(i not in best['kept'] for i in members):
                 continue
-            merged, triggers = True, []
+            merged, triggers, within_cap = True, [], True
             for i in members:
                 if i not in pos or i in self.noseq:
                     merged = False
@@ -698,8 +739,9 @@ class OptimizedRouteModel(RouteModel):
                            (i, n) in self.original_over_limit_edges)
                 if gp + gn > cap and not barrier:
                     merged = False
+                within_cap = within_cap and gp + gn <= cap
                 triggers.append(min(gp, gn) <= trig)
-            trigger = bool(triggers) and all(triggers)
+            trigger, merged = group_spacing(triggers, merged, within_cap)
             still_has_interline_peer = all(
                 not group.intersection(set(members)) or
                 any(j in best['kept'] for j in group if j not in set(members))
@@ -708,11 +750,13 @@ class OptimizedRouteModel(RouteModel):
             if L in best['guarded'] and merged and trigger and eligible and not still_has_interline_peer:
                 reasons[L] = 'KEPT_LAST_INTERLINE_TRANSFER'
             elif not trigger:
-                reasons[L] = 'KEPT_SPACING_OK'
+                nearest = self.static_info(L)['NEAREST_NEIGHBOR_FT']
+                reasons[L] = ('KEPT_AFTER_NEIGHBOR_REMOVAL' if nearest <= trig / FT_M
+                              else 'KEPT_ORIGINAL_SPACING_OK')
             elif not merged:
                 reasons[L] = 'KEPT_NEEDED_FOR_SPACING'
             elif not eligible:
-                reasons[L] = 'KEPT_RIDERSHIP_NOT_LOW_ENOUGH_VS_ORIGINAL_NEIGHBOR'
+                reasons[L] = 'KEPT_HIGHER_THAN_BOTH_ORIGINAL_NEIGHBORS'
             else:
                 reasons[L] = 'KEPT'
 
@@ -887,7 +931,8 @@ def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_
                 decision, reason = "PROTECTED", "; ".join("PROTECTED_" + r for r in m.protect[L])
                 sens = "STABLE"
             elif len(removed_now) == len(mem):
-                decision, reason = "REMOVED", "REMOVED_REDUNDANT"
+                one_trigger = any(prim["removed"][i]["walk_m"] > m.min_m*(1+primary_tol/100) for i in mem)
+                decision, reason = "REMOVED", ("REMOVED_GROUP_TRIGGER" if one_trigger else "REMOVED_REDUNDANT")
                 sens = sensitivity_label(sig)
             elif removed_now:
                 decision, reason = "REMOVED (one side)", "REMOVED_ASYMMETRIC"
@@ -952,12 +997,15 @@ def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_
                     "INTERLINED_ROUTES": ", ".join(sorted(m.interline_routes.get(i, set()))),
                     "SENSITIVITY": sens,
                     "REVIEW_FLAGS": "; ".join(flags),
-                    "REMOVAL_REASON": ("REMOVED_" + removal.get("kind", "")) if is_removed else "",
+                    "REMOVAL_REASON": reason if is_removed else "",
                     "ADDED_WALK_FT": removal.get("walk_m", np.nan) / FT_M if is_removed else np.nan,
                     "RANK_IN_ROUTE": m.rank[L],
                     "RIDERSHIP_COMPARISON_MODE": prim["diagnostics"].get(L, {}).get("RIDERSHIP_COMPARISON_MODE", ""),
                     "ORIGINAL_RIDERSHIP_ELIGIBLE": prim["diagnostics"].get(L, {}).get("ORIGINAL_RIDERSHIP_ELIGIBLE", ""),
                     "ORDER_VALIDATION": prim["diagnostics"].get(L, {}).get("ORDER_VALIDATION", ""),
+                    "GAP_AT_REMOVAL_FT": removal.get("gap_m", np.nan) / FT_M,
+                    "REMOVAL_ORDER": removal.get("order"),
+                    **stop_context(m, i, prim, primary_tol),
                     # Keep stop-level outcomes from every sensitivity run so the
                     # workbook and map can compare the primary result with (for example) 5%.
                     **{f"STOP_DECISION_AT_{tol_label(t)}": (
@@ -1161,9 +1209,9 @@ def main():
     ap.add_argument("--neighbor-logic-pct", type=float, default=50.0,
                     help="only locations in the top N%% (excluding protected top stops) use local neighbor ridership logic; bottom locations automatically pass the ridership test (default 50)")
     ap.add_argument("--ratio", type=float, default=1.0,
-                    help="for locations subject to neighbor logic, removable only if total <= ratio x lower neighbor total (default 1.0 = weaker than both)")
-    ap.add_argument("--low-volume", type=float, default=5.0,
-                    help="locations below this avg daily total pass the ridership test automatically (default 5)")
+                    help="for locations subject to neighbor logic, removable only if total <= ratio x higher neighbor total (default 1.0 = no higher than the busier neighbor)")
+    ap.add_argument("--low-volume", type=float, default=0.0,
+                    help="locations below this avg daily total pass the ridership test automatically (default disabled)")
     ap.add_argument("--transfer-radius", type=float, default=75.0,
                     help="meters; another route's stop this close makes a transfer (default 75)")
     ap.add_argument("--overlap-transfers", action="store_true",
@@ -1257,9 +1305,9 @@ def main():
         f"Local neighbor-ridership logic applies only to the upper {args.neighbor_logic_pct:g}% of route locations "
         f"(excluding protected locations); the bottom {100 - args.neighbor_logic_pct:g}% automatically pass the "
         f"ridership test but must still meet the spacing tests.",
-        f"Removal tests: nearest neighbor <= min spacing x (1+tol); merged gap <= fixed maximum spacing (no tolerance), "
+        f"One member suffices for a grouped trigger if every resulting gap fits the cap. Existing barrier exceptions require all members to trigger. Removal tests: nearest neighbor <= min spacing x (1+tol); merged gap <= fixed maximum spacing (no tolerance), "
         f"except where a candidate is adjacent to an ORIGINAL gap already above the maximum (treated as a likely "
-        f"barrier gap); for locations subject to neighbor logic, total <= {args.ratio:g} x lower neighbor total "
+        f"barrier gap); for locations subject to neighbor logic, total <= {args.ratio:g} x higher neighbor total "
         f"(or < {args.low_volume:g} riders). Bottom-ranked locations automatically pass the ridership test. "
         f"Combination optimizer: beam width {args.beam_width}; maximizes whole-location removals, then minimizes passenger-weighted added walk and removed ridership. Ridership eligibility uses immutable original CTA averages and original adjacent locations; no absorbed riders are used in eligibility.",
         f"Directional exceptions: one side of a pair removable if a protected same-direction stop is within {args.asym_ft:g} ft.",
@@ -1272,12 +1320,12 @@ def main():
         "over-limit gap containing an original over-limit edge (likely a river, expressway, or rail yard). "
         "Original over-limit gaps are exempted from blocking a nearby stop removal; the candidate is still "
         "evaluated against its other side and the ridership test. Orange OVER_LIMIT gaps are attributable to removals.",
-        "KEPT_RIDERSHIP_NOT_LOW_ENOUGH_VS_NEIGHBOR means the location is in the upper-middle ridership band "
-        "and did not meet the local comparison against its lower-ridership adjacent neighbor; it does NOT mean "
+        "KEPT_HIGHER_THAN_BOTH_ORIGINAL_NEIGHBORS means the location is in the upper-middle ridership band "
+        "and did not meet the local comparison against its higher-ridership adjacent neighbor; it does NOT mean "
         "the stop ranked highly across the whole route. Bottom-ranked locations bypass this comparison but still "
         "must meet the spacing tests. "
-        "Use RANK_IN_ROUTE for route-wide ranking and ORIGINAL_LOWER_NEIGHBOR_RIDERS / "
-        "ORIGINAL_RIDERSHIP_RATIO_TO_LOWER_NEIGHBOR to inspect the immutable local comparison. "
+        "Use RANK_IN_ROUTE for route-wide ranking and ORIGINAL_HIGHER_NEIGHBOR_RIDERS / "
+        "ORIGINAL_RIDERSHIP_RATIO_TO_HIGHER_NEIGHBOR to inspect the immutable local comparison. "
         "SENSITIVITY = BORDERLINE means the outcome changes across the tolerance runs; review those by hand.",
         "Individual Stops contains one row per analyzed route/direction/stop with its own stop ID and coordinates; STOP_DECISION_AT_* columns show the stop-level outcome at each comparison tolerance (STOP_DECISION_AT_0PCT and STOP_DECISION_AT_5PCT by default). INTERLINED_ROUTES lists routes sharing the exact coordinates as part of a contiguous interlined section.",
         "KEPT_LAST_INTERLINE_TRANSFER means this stop/location was otherwise removable, but removing it would eliminate the final remaining shared stop in an interlined section for that direction. These stops are not protected individually; the section-level minimum-one-stop rule applies.",

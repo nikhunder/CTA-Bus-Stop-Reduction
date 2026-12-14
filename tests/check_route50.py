@@ -1,4 +1,4 @@
-"""Compare the default Route 50 run with the uploaded fork's analysis."""
+"""Compare the default Route 50 run with the group trigger snapshot."""
 import csv
 import io
 import json
@@ -21,7 +21,12 @@ def close(x,y):
         return False
 
 
-with zipfile.ZipFile(root/'tests/baseline.zip') as archive:
+with zipfile.ZipFile(root/'tests/baseline.zip') as original:
+    for file in ['canonical_sequence.csv','trips.csv','full_trips.csv','full_stop_events.csv',
+                 'stop_events.csv','field_observations.csv','schedule_summary.csv','full_schedule_summary.csv']:
+        assert original.read(file).splitlines()==(out/file).read_bytes().splitlines(),file
+
+with zipfile.ZipFile(root/'tests/group_trigger_results.zip') as archive:
     for name in archive.namelist():
         expected = list(csv.reader(io.StringIO(archive.read(name).decode())))
         with (out/name).open() as stream:
@@ -33,7 +38,7 @@ with zipfile.ZipFile(root/'tests/baseline.zip') as archive:
 
 with (out/'stops.csv').open() as f:
     stops = {(r['direction'], r['stop_id']):r['decision'] for r in csv.DictReader(f)}
-assert len(stops)==171 and list(stops.values()).count('REMOVED')==55
+assert len(stops)==171 and list(stops.values()).count('REMOVED')==63
 book=openpyxl.load_workbook(root/'consolidation/outputs/route50.xlsx',read_only=True)
 rows=iter(book['Individual Stops'].values)
 headers=next(rows)

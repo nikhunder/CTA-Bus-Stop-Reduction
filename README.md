@@ -2,20 +2,47 @@
 
 This project screens CTA weekday routes, runs Jordan Sherman's Route 50 Damen analysis and adds the results to Nik Hunder's CTA Bus Stop Reduction Leaflet map. It uses CTA stop/pick data for calendar year 2025, averaged over weekdays. It is a planning study. CTA has not endorsed these recommendations.
 
+## How the Sherman Algorithm selects stops
+
+The optimizer ranks locations within each route using average weekday boardings plus alightings. Opposite-direction stops paired at one location share a rank. Each direction has its own spacing measurements.
+
+| Ridership tier | Default rule |
+| --- | --- |
+| Top 15% | Protect locations with at least 10 daily boardings plus alightings. |
+| Middle 35% | A location fails the ridership test only when its activity exceeds both original neighbors in a required comparison. Ties pass. |
+| Bottom 50% | Skip the neighbor test. All other safeguards still apply. |
+
+For local routes, **one member within 693 ft** of a surviving same-direction neighbor can trigger the whole group. When only one member triggers, **every resulting gap must fit the 1,500 ft cap**. A qualifying group is a candidate. The optimizer compares combinations before selecting removals.
+
+See [Methodology](docs/METHODOLOGY.md) for directional comparisons, protection rules, original gap exceptions and scoring. [Network notes](docs/NETWORK.md) explain the map colors, popup reasons and examples at Potomac and Foster.
+
+## Results by version
+
+| Default run | Route 50 removals out of 171 | Network route-direction removals | Stop IDs losing all service |
+| --- | ---: | ---: | ---: |
+| Original network run | 55 | 3,740 | 2,792 |
+| Revised neighbor test | 61 | 4,223 | 3,201 |
+| Revised neighbor test and grouped trigger | 63 | 4,334 | 3,283 |
+
+The latest run kept all 5,047 protected route-direction records. Shared stops can appear yellow when a different route removes service. See the [route comparison](docs/group_trigger/routes.csv) and [203 changed decisions](docs/group_trigger/changed_stops.csv) for the grouped trigger's effect.
+
 ## Network map
 
 Run `python -m http.server 8000 --directory map` and open [the map](http://localhost:8000). The included map covers all 123 routes in the 2025 weekday stop/pick input. See [network notes](docs/NETWORK.md) for counts, assumptions and checks.
 
 ## Run on macOS
 
-Extract the ZIP into its own folder. In Terminal, change to the folder containing this README. Python 3.12 was used for verification.
+Start in the complete repository with the current updates applied. Incremental update ZIPs only include changed files. Python 3.12 was used for verification.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python run_project.py --all-routes
 python run_project.py --route 50
+python tests/check_neighbors.py
 python tests/check_route50.py
+python tests/check_network.py
 python -m http.server 8000 --directory map
 ```
 
@@ -52,6 +79,12 @@ Outputs are replaced on rerun. Save a copy before switching configurations if yo
 The network map supports all weekday routes. Route 50 is the only supported transportation analysis profile. Direction names, historical stop aliases, inactive stops, field observations, and chart layout depend on Damen. The optimizer can select other routes. The network optimization was checked on the supplied data.
 
 With --no-cta or a missing/null cta_removals setting, the model assumes the original inventory for field calibration and the stopping check. That is a modeling assumption for observations collected under other service patterns. The two-scenario workbook uses data tables without the three-scenario charts. All walking impact overlays are currently hidden. The no-CTA option disables the CTA section. The underlying historical map is preserved.
+
+## Documentation
+
+- [Methodology](docs/METHODOLOGY.md) covers the network optimizer and Route 50 transportation models.
+- [Sources](docs/SOURCES.md) records the underlying data and analysis references.
+- [Original repository audit](docs/AUDIT.md) records the migration baseline. Documents in `docs/history/` preserve earlier instructions and assumptions.
 
 ## Migration
 

@@ -22,6 +22,9 @@ def decisions(path):
     rows = iter(book['Individual Stops'].values)
     keys = next(rows)
     stops = defaultdict(list)
+    if 'PREV_ORIGINAL_FT' not in keys:
+        raise ValueError(f'Rebuild {path.name} with the current optimizer before mapping.')
+    locations = defaultdict(list)
     for values in rows:
         r = dict(zip(keys, values))
         if r['CTASTOPID'] is None or r['LAT'] is None or r['LON'] is None:
@@ -29,10 +32,27 @@ def decisions(path):
         removed = r['STOP_DECISION'] == 'REMOVED'
         status = 'removed' if removed else ('protected' if r['LOCATION_DECISION']=='PROTECTED' else 'kept')
         reason = r['REMOVAL_REASON'] if removed else r['LOCATION_REASON']
+        if not removed and reason == 'REMOVED_ASYMMETRIC':
+            reason = 'KEPT_OPPOSITE_SIDE'
         stops[str(r['CTASTOPID'])].append(dict(
             route=str(r['ROUTE']), direction=r['DIRECTION'], name=r['STOP_NAME'],
             lat=r['LAT'], lon=r['LON'], status=status, reason=reason or '',
-            flags=r['REVIEW_FLAGS'] or '', walk=r['ADDED_WALK_FT']))
+            flags=r['REVIEW_FLAGS'] or '', walk=r['ADDED_WALK_FT'],
+            board=r['AVG_BOARDINGS'], alight=r['AVG_ALIGHTINGS'], total=r['AVG_TOTAL'],
+            rank=r['RANK_IN_ROUTE'], count=r['LOCATIONS_ON_ROUTE'], combined=r['LOCATION_TOTAL'],
+            mode=r['RIDERSHIP_COMPARISON_MODE'], eligible=r['ORIGINAL_RIDERSHIP_ELIGIBLE'],
+            trigger=r['TRIGGER_FT'], cap=r['CAP_FT'],
+            atRemoval=r['GAP_AT_REMOVAL_FT'],
+            neighbors=[[r[t+'_NAME'],r[t+'_RIDERS'],r[t+'_ORIGINAL_FT']] for t in ('PREV','NEXT')],
+            gaps=[[r[t+'_KEPT_NAME'],r[t+'_FT']] for t in ('PREV','NEXT')]))
+        key = (r['ROUTE'], r['LOCATION'], r['RANK_IN_ROUTE'], r['LOCATION_TOTAL'])
+        locations[key].append((str(r['CTASTOPID']),stops[str(r['CTASTOPID'])][-1]))
+    for group in locations.values():
+        if len(group) < 2:
+            continue
+        for _, row in group:
+            row['peers'] = [[sid, other['direction'], *[v for _,v in other['gaps']], other['walk'], other['atRemoval']]
+                            for sid,other in group if other is not row]
     book.close()
     return stops
 
@@ -70,7 +90,9 @@ def compile_data(stops, labels, config, full):
                 dropped = r['stop_id'] in config['cta_removals'].get(r['direction'],[])
                 actual.append(dict(id=r['stop_id'], name=r['name'],direction=r['direction'],
                                    lat=float(r['lat']),lon=float(r['lon']),
-                                   status='removed' if dropped else 'kept'))
+                                   status='removed' if dropped else 'kept',
+                                   board=float(r['boardings']), alight=float(r['alightings']),
+                                   total=float(r['boardings'])+float(r['alightings'])))
     return dict(places=places,actual=actual,hunder=labels,full=full,
                 routes=[[v,names.get(v,'')] for v in routes])
 

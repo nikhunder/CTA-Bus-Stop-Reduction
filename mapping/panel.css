@@ -30,3 +30,13 @@
 .cta-card div{border-top:1px solid #e3e9ef;padding:5px 0;text-transform:capitalize}
 .cta-card i{margin-right:6px}
 .cta-panel .cta-count{width:38px;text-align:right;color:#51677b;font-variant-numeric:tabular-nums}
+.cta-card{width:min(292px,65vw);font-variant-numeric:tabular-nums}
+.cta-card div{padding:8px 0;text-transform:none}
+.cta-card div>b{display:inline-block;text-transform:capitalize}
+.cta-card small{font-size:12px;line-height:1.4}
+.cta-card .cta-subtitle{margin:8px 0 3px;color:#15587d;font-weight:600}
+.cta-fact{display:flex;justify-content:space-between;gap:9px;align-items:baseline;padding:2px 0;font-size:12px}
+.cta-fact b{text-align:right;flex-shrink:0}
+.cta-neighbors summary{cursor:pointer;font-weight:600;color:#145e93;margin:6px 0}
+.cta-neighbors[open]{background:#f3f7fa;padding:5px 8px;border-radius:6px}
+.cta-neighbors .cta-fact span{font-size:11px}
