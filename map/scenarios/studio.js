@@ -114,7 +114,10 @@ function stand(){
   state.name=$('name').value;
   for(const k in base)state.settings[k]=$(k).valueAsNumber;
   const s=state.settings,custom=Object.keys(base).some(k=>base[k]!==s[k]);
-  $('hint').textContent='Local trigger with tolerance '+(s['local-min']*(1+s.tolerance/100)).toLocaleString('en-US',{maximumFractionDigits:2})+' ft. The maximum gap stays fixed.';
+  const distance=type=>(s[type+'-min']*(1+s.tolerance/100)).toLocaleString('en-US',{maximumFractionDigits:2});
+  $('hint').textContent=[s['local-min'],s['rapid-min'],s.tolerance].every(Number.isFinite)
+    ?'With tolerance, removal review starts within '+distance('local')+' ft for local routes and '+distance('rapid')+' ft for express routes.'
+    :'Enter both trigger distances and the tolerance to see the adjusted distances.';
   if(signature&&signature!==fingerprint()){cancel('Settings changed · Run again');draw()}
   try{
     check(state);
@@ -166,18 +169,83 @@ async function show(s,id){
   for(const k in base)$(k).value=s.settings[k];
   $('search').value='';$('filter').value='';stand();draw();
 }
+// Presentation only. The versioned parameter keys and settings file stay unchanged.
+const guidance={
+  'local-min':['Local removal trigger','A local stop can be considered for removal when a remaining stop in the same direction is this close, after tolerance. One side of a pair can qualify both. A larger distance puts more stops up for review.'],
+  'local-max':['Local gap after removal','The longest new gap allowed between remaining local stops. For example, removing a stop between two 800 ft gaps creates a 1,600 ft gap, above the 1,500 ft default. Existing oversized gaps have a limited exception.'],
+  'rapid-min':['Express removal trigger','For X routes and J14, this is how close a remaining same-direction neighbor must be to trigger review. At the default 5% tolerance, 1,056 ft becomes 1,108.8 ft. Other safeguards still apply.'],
+  'rapid-max':['Express gap after removal','The longest new gap allowed between remaining stops on X routes and J14. A larger limit permits wider spacing. Existing oversized gaps have a limited exception.'],
+  'tolerance':['Extra trigger distance','Adds a percentage to both removal triggers. For example, 5% raises the local trigger from 660 to 693 ft. It leaves both maximum gaps unchanged. Set to 0 for the exact trigger distances.'],
+  'asym-ft':['One-sided removal distance','One side of an opposite-direction pair may be removed on its own if its nearest remaining stop in that direction is protected and within this distance. Ridership, gap and shared-route checks still apply.'],
+  'protect-pct':['Busiest stops to protect','Ranks locations on each route by average weekday boardings plus alightings. Opposite-direction pairs count together. The busiest 15% qualify by default if they also meet the daily minimum. Ties at the cutoff qualify.'],
+  'min-protect-riders':['Minimum activity for protection','A top-ranked location needs at least this many weekday boardings plus alightings on average for ridership protection. At 10, six boardings and four alightings qualify. Transfer and terminal protections are independent.'],
+  'neighbor-logic-pct':['Share checked against neighbors','Counts from the busiest location down, including protected locations in the percentage. With the defaults, the top 15% usually qualify for protection, the next 35% face the neighbor test, and the bottom 50% skip it.'],
+  'ratio':['Neighbor comparison factor','Multiplies the busier original neighbor’s activity. At 1×, only a stop busier than both neighbors fails this comparison. At 0.8×, a busier neighbor with 100 daily boardings plus alightings sets the passing limit at 80.'],
+  'low-volume':['Low-ridership exemption','Stops with fewer than this many average daily boardings and alightings combined automatically pass the neighbor ridership test, even if they are busier than both neighboring stops. All other protections and spacing requirements remain in effect. Set to 0 to disable.'],
+  'transfer-radius':['Bus transfer radius','Protects a location when a qualifying stop on another bus route is within this straight-line distance. Routes sharing the same main street or an overlapping section are handled separately.'],
+  'rail-radius-m':['Rail station radius','For each CTA or Metra station, protect the nearest stop per route and direction within this straight-line distance. Western & Blue Line is about 165 m from its station point. Zero turns off distance matching. Name protections remain.'],
+  'max-dist':['Opposite stop pairing','The farthest apart two opposite-direction stops can be to count as one location. They must also have compatible names and be each other’s nearest eligible match. Pairing affects combined ridership and shared protection.']
+};
+let opened=null;
+function dismissHelp(){
+  if(!opened)return;
+  opened.tip.hidden=true;
+  opened.button.setAttribute('aria-expanded','false');
+  opened=null;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHelp()});
+document.addEventListener('pointerdown',e=>{if(opened&&!opened.wrap.contains(e.target))dismissHelp()});
+function settingRow(k,f){
+  const row=node('div','','standard');
+  const label=node('label',f.label);
+  label.htmlFor=k;
+  const input=Object.assign(node('input',''),{id:k,type:'number',min:f.min,max:f.max,step:'any'});
+  const wrap=node('div','','help-wrap');
+  const button=node('button','i','info');
+  button.type='button';
+  button.setAttribute('aria-label','About '+f.label);
+  button.setAttribute('aria-expanded','false');
+  const tip=node('div','','explanation');
+  tip.id=k+'-help';tip.hidden=true;
+  tip.append(node('b',f.label),node('div',guidance[k][1]),node('span','Sherman default · '+f.default.toLocaleString('en-US')+' '+f.unit));
+  button.setAttribute('aria-controls',tip.id);
+  button.setAttribute('aria-describedby',tip.id);
+  input.setAttribute('aria-describedby',tip.id);
+  const show=()=>{
+    if(opened?.button===button)return;
+    dismissHelp();
+    opened={button,wrap,tip,pinned:false};
+    tip.hidden=false;
+    button.setAttribute('aria-expanded','true');
+    const rect=button.getBoundingClientRect();
+    tip.classList.toggle('above',innerHeight-rect.bottom<tip.offsetHeight+16&&rect.top>innerHeight-rect.bottom);
+  };
+  button.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
+  button.onfocus=()=>{if(button.matches(':focus-visible'))show()};
+  button.onclick=()=>{
+    if(opened?.button===button&&opened.pinned){dismissHelp();return}
+    show();opened.pinned=true;
+  };
+  wrap.onpointerleave=()=>{if(opened?.button===button&&!opened.pinned&&!button.matches(':focus-visible'))dismissHelp()};
+  button.onblur=()=>{if(opened?.button===button)dismissHelp()};
+  wrap.append(button,tip);
+  row.append(label,wrap,input,node('em',f.unit));
+  return row;
+}
+
 async function init(){
   [spec,network]=await Promise.all([get('settings.json'),get('network/manifest.json')]);
   if(network.dataset!==spec.dataset||network.algorithm!==spec.algorithm)throw Error('Network version mismatch');
   base=Object.fromEntries(Object.entries(spec.fields).map(([k,f])=>[k,f.default]));
   for(const id of Object.keys(network.routes).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})))$('route').add(new Option(id,id));
+  $('fields').append(node('p','Hover, focus or tap ⓘ for examples and defaults.','help-intro'));
   const groups=new Map();
   for(const [k,f] of Object.entries(spec.fields)){
     if(!groups.has(f.group)){
       const d=node('details','');d.open=!groups.size;d.append(node('summary',f.group));groups.set(f.group,d);$('fields').append(d);
     }
-    const label=node('label',f.label),input=Object.assign(node('input',''),{id:k,type:'number',min:f.min,max:f.max,step:'any'});
-    label.append(input,node('em',f.unit));groups.get(f.group).append(label);
+    f.label=guidance[k][0];
+    groups.get(f.group).append(settingRow(k,f));
   }
   $('version').textContent=network.algorithm+' · '+network.dataset+' · 10,755 stop IDs';
   $('run').onclick=run;$('csv').onclick=exportResults;
